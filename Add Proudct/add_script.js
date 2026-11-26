@@ -334,7 +334,7 @@ const getAuthHeaders = () => ({
     els.sizesList.appendChild(row);
   };
 
-  const saveProduct = async () => {
+    const saveProduct = async () => {
     if (!localStorage.getItem("token")) {
       showToast("يرجى تسجيل الدخول", "warning"); return;
     }
@@ -345,41 +345,73 @@ const getAuthHeaders = () => ({
       showToast("أضف لونًا واحدًا على الأقل مع صورة", "warning"); return;
     }
 
-    // ضغط الصور داخل المتصفح قبل الرفع (يسرّع الرفع ويتجاوز حد حجم الملف)
+    // التحقق من كل صف لون قبل الإرسال (هذا هو إصلاح الخطأ)
+    for (let i = 0; i < state.colors.length; i++) {
+      const c = state.colors[i];
+      const n = i + 1;
+      if (!c.value) {
+        showToast(`اختر اللون في الصف رقم ${n}`, "warning"); return;
+      }
+      if (!c.file && !c.image) {
+        showToast(`اختر صورة للون في الصف رقم ${n} أو احذف الصف`, "warning"); return;
+      }
+    }
+
     const saveBtnHtml = els.saveBtn.innerHTML;
     let saved = false;
     els.saveBtn.disabled = true;
     els.saveBtn.textContent = "جاري تجهيز الصور...";
 
-    const files = await Promise.all(
-      state.colors.map((c) =>
-        c.file && window.compressImage
-          ? window.compressImage(c.file, { maxSide: 1280, quality: 0.82 })
-          : c.file
-      )
-    );
-
-    const fd = new FormData();
-    fd.append("name", els.title.value);
-    fd.append("description", els.description.value);
-    fd.append("price", els.price.value);
-    fd.append(CATEGORY_FIELD_NAME, els.category.value);
-    fd.append("brand", els.brand.value || "");
-    fd.append("currency", els.currency.value || "SYP");
-
-    state.sizes.forEach((s, i) => { if (s.value) fd.append(`sizes[${i}][size]`, s.value); });
-    state.colors.forEach((c, i) => {
-      fd.append(`images[${i}][color]`, c.value);
-      fd.append(`images[${i}][file]`, files[i]);
-    });
-
-    let url = `${API_BASE}/products`;
-    if (state.isEdit) {
-      url += `/${state.productId}`;
-      fd.append("_method", "PUT");
-    }
+    const resetBtn = () => {
+      els.saveBtn.disabled = false;
+      els.saveBtn.innerHTML = saveBtnHtml;
+    };
 
     try {
+      // ضغط الصور داخل المتصفح قبل الرفع
+      const files = await Promise.all(
+        state.colors.map((c) =>
+          c.file && window.compressImage
+            ? window.compressImage(c.file, { maxSide: 1280, quality: 0.82 })
+            : c.file
+        )
+      );
+
+      // التأكد أن الصيغة مقبولة في السيرفر (يمنع مشكلة HEIC وغيرها)
+      const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+      for (let i = 0; i < files.length; i++) {
+        if (files[i] && !ALLOWED_TYPES.includes(files[i].type)) {
+          showToast(`صيغة الصورة في الصف رقم ${i + 1} غير مدعومة، استخدم JPG أو PNG أو WEBP`, "error");
+          resetBtn();
+          return;
+        }
+      }
+
+      const fd = new FormData();
+      fd.append("name", els.title.value);
+      fd.append("description", els.description.value);
+      fd.append("price", els.price.value);
+      fd.append(CATEGORY_FIELD_NAME, els.category.value);
+      fd.append("brand", els.brand.value || "");
+      fd.append("currency", els.currency.value || "SYP");
+
+      state.sizes.forEach((s, i) => { if (s.value) fd.append(`sizes[${i}][size]`, s.value); });
+
+      // نرسل فقط الصفوف التي فيها ملف فعلي، بفهرس متسلسل بدون فجوات
+      let j = 0;
+      state.colors.forEach((c, i) => {
+        if (!files[i]) return;
+        fd.append(`images[${j}][color]`, c.value);
+        fd.append(`images[${j}][file]`, files[i]);
+        j++;
+      });
+
+      let url = `${API_BASE}/products`;
+      if (state.isEdit) {
+        url += `/${state.productId}`;
+        fd.append("_method", "PUT");
+      }
+
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -388,24 +420,23 @@ const getAuthHeaders = () => ({
         },
         body: fd,
       });
+
       if (res.ok) {
         showToast("تمت إضافة المنتج بنجاح!", "success");
         saved = true;
         setTimeout(() => location.reload(), 1500);
       } else {
         const err = await res.json();
-        showToast("حدث خطأ أثناء إضافة المنتج", "error");
         if (err.errors) {
           showToast(Object.values(err.errors)[0][0], "error");
+        } else {
+          showToast("حدث خطأ أثناء إضافة المنتج", "error");
         }
       }
     } catch (e) {
       showToast("فشل الاتصال بالسيرفر!", "error");
     } finally {
-      if (!saved) {
-        els.saveBtn.disabled = false;
-        els.saveBtn.innerHTML = saveBtnHtml;
-      }
+      if (!saved) resetBtn();
     }
   };
 
