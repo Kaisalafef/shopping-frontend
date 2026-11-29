@@ -189,120 +189,9 @@ body {
 .cat-delete-btn { background: var(--danger); }
 
 /* =========================================
-   الإعلانات (Banners)
+   الإعلانات: نقلت كل أنماط الشرائح/النقاط/الأسهم إلى ../Wedgit/style_ads.css
+   (أزيلت من هنا قواعد .ad-banner / .ad-content / .ads-dot / .delete-ad-btn القديمة)
 ========================================= */
-.ad-banner {
-    position: relative;
-    min-width: 78vw; /* أصغر قليلاً من السابق مع بقاء وضوح الإعلان على الموبايل */
-    max-width: 520px;
-    height: 170px;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    scroll-snap-align: center;
-    background-size: cover;
-    background-position: center;
-    box-shadow: 0 6px 15px rgba(0,0,0,0.25);
-    cursor: pointer;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.ad-banner:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(0, 9, 63, 0.28);
-}
-
-.ad-banner:active {
-    transform: translateY(-1px) scale(0.99);
-}
-
-@media(min-width: 768px){
-    .ad-banner { min-width: 48%; }
-}
-
-/* =========================================
-   نقاط تدل على عدد الإعلانات، تتزامن مع الإزاحة الأفقية
-========================================= */
-.ads-dots {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    margin: 2px 0 18px;
-}
-
-.ads-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    border: none;
-    padding: 0;
-    background: rgba(0, 9, 63, 0.18);
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.ads-dot:hover {
-    background: rgba(255, 151, 0, 0.55);
-}
-
-.ads-dot.active {
-    width: 24px;
-    background: var(--accent-gold);
-    box-shadow: 0 2px 8px rgba(255, 151, 0, 0.45);
-}
-
-.ads-dot:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(255, 151, 0, 0.3);
-}
-
-.ad-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to left, rgba(0,9,63,0.85) 0%, rgba(0,9,63,0.15) 100%);
-}
-
-.ad-content {
-    position: relative;
-    z-index: 2;
-    padding: 20px;
-    color: white;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-}
-
-.ad-content h3 {
-    font-size: 1.3rem;
-    margin: 0 0 10px 0;
-    font-weight: 700;
-}
-
-.ad-content button {
-    background: var(--accent-gold);
-    color: var(--dark-blue);
-    border: none;
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-weight: 700;
-    font-family: inherit;
-    cursor: pointer;
-}
-
-.delete-ad-btn {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 5;
-    background: rgba(231, 76, 60, 0.9);
-    color: #fff;
-    border: none;
-    padding: 6px 10px;
-    border-radius: 6px;
-    font-size: 12px;
-}
 /* أضف هذا الكود في نهاية ملف style_dashboard.css لإعادة تفعيل الإشعارات */
 #toast-box {
     position: fixed;
@@ -872,6 +761,8 @@ button:disabled,
 }
 
 .ad-modal-body p {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
     margin: 0 0 22px;
     color: var(--text-gray);
     line-height: 1.8;

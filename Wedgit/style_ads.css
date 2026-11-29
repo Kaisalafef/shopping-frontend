@@ -1,0 +1,265 @@
+/* =====================================================================
+   /Wedgit/style_ads.css
+   ستايل الإعلانات المشترك (Home + معاينة Add_ADS) — نفس الكود = نفس الشكل
+   ===================================================================== */
+.ad-slide {
+    --ad-gold: var(--accent-gold, #ff9700);
+    --ad-navy: var(--dark-blue, #00093f);
+    --ad-ratio: 16 / 6;
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    aspect-ratio: var(--ad-ratio);
+    border-radius: var(--radius-lg, 16px);
+    overflow: hidden;
+    isolation: isolate;
+    container-type: inline-size; /* الخطوط تتناسب مع عرض الشريحة نفسها، لا عرض الشاشة */
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    background: #0b1236;
+    color: var(--ad-text, #fff);
+    box-shadow: 0 10px 30px rgba(0, 9, 63, 0.18);
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 640px) {
+    .ad-slide { --ad-ratio: 4 / 3; }
+}
+
+/* ---------- الصورة ---------- */
+.ad-media { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+
+.ad-backdrop {
+    position: absolute;
+    inset: -8%;
+    background-size: cover;
+    background-position: center;
+    filter: blur(22px) saturate(1.1);
+    opacity: 0;
+}
+.ad-slide[data-fit="contain"] .ad-backdrop { opacity: 1; }
+
+.ad-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--ad-x, 50%) var(--ad-y, 50%);
+    transform: scale(var(--ad-zoom, 1));
+    transform-origin: var(--ad-x, 50%) var(--ad-y, 50%);
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.ad-slide[data-fit="contain"] .ad-img { object-fit: contain; }
+
+/* ---------- التعتيم ---------- */
+.ad-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(0, 9, 63, calc(var(--ad-ov, 0.45) * 0.55)) 0%,
+        rgba(0, 9, 63, var(--ad-ov, 0.45)) 100%
+    );
+}
+
+/* ---------- النص ---------- */
+.ad-body {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: start;
+    gap: 10px;
+    padding: clamp(16px, 4.5cqw, 48px);
+    pointer-events: none; /* الضغط يمرّ إلى زر .ad-hit */
+}
+.ad-slide[data-align="center"] .ad-body { align-items: center; text-align: center; }
+.ad-slide[data-align="end"] .ad-body { align-items: flex-end; text-align: end; }
+.ad-slide[data-valign="top"] .ad-body { justify-content: flex-start; }
+.ad-slide[data-valign="bottom"] .ad-body { justify-content: flex-end; }
+
+.ad-title,
+.ad-desc {
+    margin: 0;
+    max-width: min(640px, 100%);
+    color: var(--ad-text, #fff);
+    overflow-wrap: anywhere;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.ad-title {
+    font-weight: 800;
+    line-height: 1.3;
+    font-size: clamp(1.1rem, 3.4cqw + 0.4rem, 2.4rem);
+}
+.ad-desc {
+    font-weight: 500;
+    line-height: 1.7;
+    font-size: clamp(0.85rem, 1.6cqw + 0.4rem, 1.15rem);
+    white-space: pre-line;           /* يحترم الأسطر الجديدة التي يكتبها الأدمن */
+    opacity: 0.95;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+.ad-desc[hidden] { display: none; }
+
+.ad-slide[data-size="sm"] .ad-title { font-size: clamp(0.95rem, 2.4cqw + 0.3rem, 1.6rem); }
+.ad-slide[data-size="sm"] .ad-desc  { font-size: clamp(0.8rem, 1.3cqw + 0.35rem, 1rem); }
+.ad-slide[data-size="lg"] .ad-title { font-size: clamp(1.3rem, 4.6cqw + 0.4rem, 3.1rem); }
+.ad-slide[data-size="lg"] .ad-desc  { font-size: clamp(0.9rem, 2cqw + 0.4rem, 1.35rem); }
+
+@container (max-width: 520px) {
+    .ad-desc { -webkit-line-clamp: 2; line-clamp: 2; }
+}
+
+.ad-cta {
+    pointer-events: auto;
+    position: relative;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--ad-gold);
+    color: var(--ad-navy);
+    font-weight: 800;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(255, 151, 0, 0.4);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ad-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(255, 151, 0, 0.5); }
+.ad-cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---------- منطقة الضغط (فتح التفاصيل) ---------- */
+.ad-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.ad-hit:focus-visible { outline: 3px solid var(--ad-gold); outline-offset: -6px; border-radius: inherit; }
+.ad-slide:has(.ad-hit):hover .ad-img { transform: scale(calc(var(--ad-zoom, 1) * 1.03)); }
+.ad-img { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+
+.ad-delete {
+    position: absolute;
+    top: 12px;
+    inset-inline-start: 12px;
+    z-index: 5;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.92);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ad-delete:hover { background: #dc2626; }
+
+/* ---------- Carousel ---------- */
+.ads-carousel { position: relative; }
+
+.horizontal-scroll-wrapper.ads-track {
+    gap: 14px;
+    padding: 0;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    border-radius: var(--radius-lg, 16px);
+}
+.ads-track:focus-visible { outline: 3px solid var(--accent-gold, #ff9700); outline-offset: 3px; }
+
+.ads-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 6;
+    width: 44px;
+    height: 44px;
+    display: none;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--dark-blue, #00093f);
+    box-shadow: 0 4px 14px rgba(0, 9, 63, 0.25);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+.ads-arrow:hover { background: var(--accent-gold, #ff9700); transform: translateY(-50%) scale(1.06); }
+.ads-arrow:focus-visible { outline: 3px solid var(--accent-gold, #ff9700); outline-offset: 2px; }
+.ads-arrow--prev { inset-inline-start: 12px; }
+.ads-arrow--next { inset-inline-end: 12px; }
+
+@media (hover: hover) and (min-width: 769px) {
+    .ads-arrow { display: grid; }
+}
+
+/* النقاط (تُرسم من JS داخل #adsDots) */
+.ads-dots { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 6px 0 18px; }
+.ads-dot {
+    position: relative;
+    width: 24px;       /* منطقة لمس 24px + هامش أمان حول النقطة */
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.ads-dot::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 999px;
+    background: rgba(0, 9, 63, 0.2);
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ads-dot:hover::before { background: rgba(255, 151, 0, 0.6); }
+.ads-dot.active::before {
+    inset: 8px -4px;     /* يتمدد ليصبح حبّة */
+    background: var(--accent-gold, #ff9700);
+    box-shadow: 0 2px 8px rgba(255, 151, 0, 0.45);
+}
+.ads-dot:focus-visible { outline: 3px solid rgba(255, 151, 0, 0.5); border-radius: 8px; }
+
+.ads-playpause {
+    width: 32px;
+    height: 32px;
+    margin-inline-start: 10px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--dark-blue, #00093f);
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+.ads-playpause:hover { border-color: var(--accent-gold, #ff9700); color: var(--accent-gold, #ff9700); }
+.ads-playpause:focus-visible { outline: 3px solid rgba(255, 151, 0, 0.5); }
+
+/* ---------- احترام تفضيل تقليل الحركة ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .ad-img, .ad-cta, .ads-arrow, .ads-dot::before { transition: none; }
+    .ad-slide:has(.ad-hit):hover .ad-img { transform: scale(var(--ad-zoom, 1)); }
+    .horizontal-scroll-wrapper.ads-track { scroll-behavior: auto; }
+}

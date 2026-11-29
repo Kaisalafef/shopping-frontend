@@ -623,109 +623,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     
-    // مزامنة النقاط أسفل الإعلانات مع موضع التمرير الفعلي (تعمل بشكل صحيح مع RTL)
-    const setupAdsDotsSync = (adsContainer, adsDots) => {
-        if (!adsDots) return;
-        const banners = adsContainer.querySelectorAll(".ad-banner");
-        const dots = adsDots.querySelectorAll(".ads-dot");
-        if (!banners.length || !dots.length) return;
-
-        const setActiveDot = (index) => {
-            dots.forEach((d) => d.classList.remove("active"));
-            const target = adsDots.querySelector(`.ads-dot[data-index="${index}"]`);
-            if (target) target.classList.add("active");
-        };
-
-        if ("IntersectionObserver" in window) {
-            const observer = new IntersectionObserver(
-                (entries) => {
-                    entries.forEach((entry) => {
-                        if (entry.isIntersecting) {
-                            setActiveDot(entry.target.dataset.index);
-                        }
-                    });
-                },
-                { root: adsContainer, threshold: 0.6 }
-            );
-            banners.forEach((b) => observer.observe(b));
-        }
-    };
-
+    // ===== الإعلانات: شرائح كبيرة + سكرول تلقائي ويدوي (المنطق الكامل في /Wedgit/ad_render.js) =====
     const loadAds = async () => {
         const adsContainer = document.getElementById("adsContainer");
         const adsDots = document.getElementById("adsDots");
         if (!adsContainer) return;
 
+        if (!window.AdRender) {
+            console.error("ad_render.js غير محمّل — أضف <script src=\"../Wedgit/ad_render.js\"> قبل script_home.js");
+            return;
+        }
+
         try {
             const response = await fetch(`${BASE_URL}/api/ads`);
             const res = await response.json();
-            const ads = res.ads || [];
+            const list = Array.isArray(res.ads) ? res.ads : [];
+
+            // ترتيب الأدمن أولاً (sort_order)، ثم الأحدث — احتياط لو لم يرتّب الباك اند
+            const ads = list.slice().sort((a, b) =>
+                (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) || (b.id - a.id)
+            );
             adsCache = ads;
+
+            const wrap = adsContainer.closest(".ads-carousel");
 
             if (!ads.length) {
                 adsContainer.style.display = "none";
+                if (wrap) wrap.style.display = "none";
                 if (adsDots) adsDots.style.display = "none";
                 return;
             }
 
             adsContainer.style.display = "";
             adsContainer.innerHTML = "";
-            if (adsDots) {
-                adsDots.style.display = ads.length > 1 ? "flex" : "none";
-                adsDots.innerHTML = "";
-            }
 
             const isAdmin = isAdminUser();
             ads.forEach((ad, index) => {
-                const img = ad.image
-                    ? `${BASE_URL}/storage/${ad.image}`
-                    : "https://via.placeholder.com/800x300";
-
-                
-                const delay = index * 0.2;
-
-                adsContainer.insertAdjacentHTML("beforeend", `
-    <div class="ad-banner"
-         data-ad-id="${ad.id}"
-         data-index="${index}"
-         style="background-image:url('${img}'); animation-delay: ${delay}s;"
-         onclick="window.openAdDetails(${ad.id})">
-        ${
-              isAdmin
-                ? `<button class="delete-ad-btn" onclick="deleteAd(${ad.id}, event)">
-                      <i class="fas fa-trash"></i> حذف
-                   </button>`
-                : ""
-            }
-        <div class="ad-overlay"></div>
-
-        <div class="ad-content">
-            <h3>${ad.title}</h3>
-            <p>${ad.description || ""}</p>
-
-            ${ad.link ? `<button onclick="event.stopPropagation(); location.href='${ad.link}'">تصفح العرض</button>` : ''}
-
-            
-        </div>
-    </div>
-`);
-
-                if (adsDots) {
-                    const dot = document.createElement("button");
-                    dot.type = "button";
-                    dot.className = "ads-dot" + (index === 0 ? " active" : "");
-                    dot.dataset.index = String(index);
-                    dot.setAttribute("aria-label", `عرض الإعلان ${index + 1}`);
-                    dot.addEventListener("click", () => {
-                        const target = adsContainer.querySelector(`.ad-banner[data-index="${index}"]`);
-                        if (target) target.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-                    });
-                    adsDots.appendChild(dot);
-                }
+                adsContainer.appendChild(
+                    window.AdRender.createSlide(ad, {
+                        id: ad.id,
+                        index,
+                        total: ads.length,
+                        eager: index === 0,
+                        clickable: true,
+                        onOpen: (a) => window.openAdDetails(a.id),
+                        onDelete: isAdmin ? (a, e) => window.deleteAd(a.id, e) : null,
+                    })
+                );
             });
 
-            setupAdsDotsSync(adsContainer, adsDots);
-
+            window.AdRender.mountCarousel(adsContainer, adsDots, { interval: 5000 });
         } catch (err) {
             console.error(err);
         }
@@ -737,28 +684,46 @@ document.addEventListener("DOMContentLoaded", () => {
         const modal = document.getElementById("adDetailsModal");
         if (!ad || !modal) return;
 
-        const img = ad.image
-            ? `${BASE_URL}/storage/${ad.image}`
-            : "https://via.placeholder.com/800x400";
+        const cfg = window.AdRender ? window.AdRender.normalize(ad.settings) : { fit: "cover", posX: 50, posY: 50 };
+        const imgUrl = window.AdRender ? window.AdRender.imageUrl(ad) : "";
 
         const imageBox = document.getElementById("adModalImage");
         const titleEl = document.getElementById("adModalTitle");
         const descEl = document.getElementById("adModalDesc");
         const actionsEl = document.getElementById("adModalActions");
 
-        if (imageBox) imageBox.style.backgroundImage = `url('${img}')`;
+        if (imageBox) {
+            imageBox.style.backgroundImage = imgUrl ? `url("${imgUrl.replace(/"/g, "%22")}")` : "none";
+            imageBox.style.backgroundSize = cfg.fit === "contain" ? "contain" : "cover";
+            imageBox.style.backgroundRepeat = "no-repeat";
+            imageBox.style.backgroundPosition = `${cfg.posX}% ${cfg.posY}%`;
+        }
         if (titleEl) titleEl.textContent = ad.title || "";
 
         if (descEl) {
-            descEl.textContent = ad.description || "";
+            descEl.textContent = ad.description || ""; // textContent آمن + CSS يحترم الأسطر الجديدة
             descEl.style.display = ad.description ? "block" : "none";
         }
 
         if (actionsEl) {
-            actionsEl.innerHTML = ad.link
-                ? `<button type="button" class="btn-cancel" onclick="closeAdDetailsModal()">إغلاق</button>
-                   <button type="button" class="btn-confirm-order" onclick="location.href='${ad.link}'"><i class="fas fa-arrow-left"></i> تصفح العرض</button>`
-                : `<button type="button" class="btn-confirm-order" onclick="closeAdDetailsModal()">حسناً</button>`;
+            actionsEl.innerHTML = "";
+            const link = window.AdRender ? window.AdRender.safeLink(ad.link) : "";
+
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = link ? "btn-cancel" : "btn-confirm-order";
+            closeBtn.textContent = link ? "إغلاق" : "حسناً";
+            closeBtn.addEventListener("click", () => window.closeAdDetailsModal());
+            actionsEl.appendChild(closeBtn);
+
+            if (link) {
+                const go = document.createElement("button");
+                go.type = "button";
+                go.className = "btn-confirm-order";
+                go.innerHTML = '<i class="fas fa-arrow-left"></i> تصفح العرض';
+                go.addEventListener("click", () => { location.href = link; });
+                actionsEl.appendChild(go);
+            }
         }
 
         modal.classList.add("active");

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/Home/style_dashboard.css">
     <link rel="stylesheet" href="/Wedgit/style_footer.css">
 <link rel="stylesheet" href="/ADS/style_AddADS.css">
+    <link rel="stylesheet" href="/Wedgit/style_ads.css">
 </head>
 
 <body><header class="main-header">
@@ -71,7 +72,7 @@
         </header>
 
        
-       <div id="toast-box"></div>
+       <div id="toast-box" role="status" aria-live="polite"></div>
 
     <div class="dashboard-container">
         <main class="main-content">
@@ -79,43 +80,129 @@
                 <h2><i class="fas fa-bullhorn"></i> إضافة إعلان جديد</h2>
             </div>
 
-            <form class="form-container" id="adsForm"> 
+            <form class="form-container" id="adsForm" novalidate>
                 <div class="form-group">
-                    <label>عنوان الإعلان الرئيسي</label>
-                    <input type="text" id="titleInput" placeholder="مثال: خصومات الصيف الكبرى" required>
+                    <label for="titleInput">عنوان الإعلان الرئيسي</label>
+                    <input type="text" id="titleInput" maxlength="120" placeholder="مثال: خصومات الصيف الكبرى" required>
                 </div>
 
                 <div class="form-group">
-                    <label>وصف الإعلان (سطر صغير)</label>
-                    <input type="text" id="descInput" placeholder="مثال: خصم يصل إلى 50% على جميع المنتجات">
+                    <label for="descInput">وصف الإعلان</label>
+                    <textarea id="descInput" rows="4" maxlength="500" placeholder="اكتب ما تريد، واضغط Enter لبدء سطر جديد&#10;مثال:&#10;خصم يصل إلى 50%&#10;على جميع المنتجات"></textarea>
+                    <div class="field-meta"><small>كل سطر جديد تكتبه سيظهر كسطر جديد في الإعلان.</small><small id="descCount">0 / 500</small></div>
                 </div>
 
+                <div class="form-group">
+                    <label for="imageInput">صورة الإعلان</label>
+                    <input type="file" id="imageInput" accept="image/*" required>
+                    <small class="muted">يفضَّل صورة عريضة عالية الدقة. يمكنك ضبط طريقة ظهورها بالأسفل.</small>
+                </div>
+
+                <fieldset class="ctrl-panel" id="imageControls" disabled>
+                    <legend><i class="fas fa-image"></i> التحكم بالصورة</legend>
+
+                    <div class="ctrl-row">
+                        <span class="ctrl-label" id="fitLabel">طريقة العرض</span>
+                        <div class="seg" role="radiogroup" aria-labelledby="fitLabel">
+                            <label><input type="radio" name="fit" value="cover" checked><span>ملء الإطار (قد يُقصّ الأطراف)</span></label>
+                            <label><input type="radio" name="fit" value="contain"><span>الصورة كاملة</span></label>
+                        </div>
+                    </div>
+
+                    <div class="ctrl-row">
+                        <label class="ctrl-label" for="zoomInput">التكبير</label>
+                        <div class="range-wrap"><input type="range" id="zoomInput" min="100" max="250" step="5" value="100"><output id="zoomOut">100%</output></div>
+                    </div>
+                    <div class="ctrl-row">
+                        <label class="ctrl-label" for="posXInput">الموضع الأفقي</label>
+                        <div class="range-wrap"><input type="range" id="posXInput" min="0" max="100" step="1" value="50"><output id="posXOut">50%</output></div>
+                    </div>
+                    <div class="ctrl-row">
+                        <label class="ctrl-label" for="posYInput">الموضع العمودي</label>
+                        <div class="range-wrap"><input type="range" id="posYInput" min="0" max="100" step="1" value="50"><output id="posYOut">50%</output></div>
+                    </div>
+                    <button type="button" class="btn-ghost" id="resetImageBtn"><i class="fas fa-rotate-left"></i> إعادة ضبط الصورة</button>
+                </fieldset>
+
+                <fieldset class="ctrl-panel">
+                    <legend><i class="fas fa-font"></i> تنسيق النص</legend>
+
+                    <div class="ctrl-row">
+                        <span class="ctrl-label" id="alignLabel">محاذاة النص</span>
+                        <div class="seg" role="radiogroup" aria-labelledby="alignLabel">
+                            <label><input type="radio" name="textAlign" value="start" checked><span>يمين</span></label>
+                            <label><input type="radio" name="textAlign" value="center"><span>وسط</span></label>
+                            <label><input type="radio" name="textAlign" value="end"><span>يسار</span></label>
+                        </div>
+                    </div>
+                    <div class="ctrl-row">
+                        <span class="ctrl-label" id="valignLabel">موضع النص</span>
+                        <div class="seg" role="radiogroup" aria-labelledby="valignLabel">
+                            <label><input type="radio" name="vAlign" value="top"><span>أعلى</span></label>
+                            <label><input type="radio" name="vAlign" value="center" checked><span>منتصف</span></label>
+                            <label><input type="radio" name="vAlign" value="bottom"><span>أسفل</span></label>
+                        </div>
+                    </div>
+                    <div class="ctrl-row">
+                        <span class="ctrl-label" id="sizeLabel">حجم الخط</span>
+                        <div class="seg" role="radiogroup" aria-labelledby="sizeLabel">
+                            <label><input type="radio" name="textSize" value="sm"><span>صغير</span></label>
+                            <label><input type="radio" name="textSize" value="md" checked><span>متوسط</span></label>
+                            <label><input type="radio" name="textSize" value="lg"><span>كبير</span></label>
+                        </div>
+                    </div>
+                    <div class="ctrl-row">
+                        <label class="ctrl-label" for="textColorInput">لون النص</label>
+                        <div class="color-row">
+                            <input type="color" id="textColorInput" value="#ffffff">
+                            <button type="button" class="swatch" data-color="#ffffff" style="--c:#ffffff" aria-label="أبيض"></button>
+                            <button type="button" class="swatch" data-color="#ff9700" style="--c:#ff9700" aria-label="برتقالي"></button>
+                            <button type="button" class="swatch" data-color="#00093f" style="--c:#00093f" aria-label="كحلي"></button>
+                            <button type="button" class="swatch" data-color="#111827" style="--c:#111827" aria-label="أسود"></button>
+                        </div>
+                    </div>
+                    <div class="ctrl-row">
+                        <label class="ctrl-label" for="overlayInput">تعتيم خلف النص</label>
+                        <div class="range-wrap"><input type="range" id="overlayInput" min="0" max="90" step="5" value="45"><output id="overlayOut">45%</output></div>
+                    </div>
+                </fieldset>
 
                 <div class="form-group">
-                    <label>صورة خلفية الإعلان</label>
-                    <input type="file" id="imageInput" accept="image/*" required title="اختر صورة خلفية للإعلان">
-                    <small style="color: #666;">يفضل استخدام صورة عريضة عالية الدقة.</small>
+                    <label for="positionInput">ترتيب الإعلان الجديد</label>
+                    <select id="positionInput">
+                        <option value="first">يظهر أولاً (قبل الإعلانات الحالية)</option>
+                        <option value="last">يظهر أخيراً (بعد الإعلانات الحالية)</option>
+                    </select>
+                    <small class="muted">يمكنك تغيير الترتيب لاحقاً من قسم «ترتيب الإعلانات» بالأسفل.</small>
                 </div>
 
                 <div class="preview-box">
-                    <p class="preview-title">معاينة شكل الإعلان</p>
-                    <div class="ads-section">
-                        <div class="ad-banner ad-with-image" id="livePreview">
-
-
-                            <div class="ad-overlay"></div> <div class="ad-content">
-                                <h3 id="prevTitle">عنوان الإعلان</h3>
-                                <p id="prevDesc">وصف الإعلان سيظهر هنا</p>
-                            </div>
+                    <div class="preview-head">
+                        <p class="preview-title">معاينة حيّة — هكذا سيظهر في الصفحة الرئيسية</p>
+                        <div class="seg seg-sm" role="radiogroup" aria-label="نوع الجهاز للمعاينة">
+                            <label><input type="radio" name="device" value="desktop" checked><span><i class="fas fa-desktop"></i> حاسوب</span></label>
+                            <label><input type="radio" name="device" value="mobile"><span><i class="fas fa-mobile-screen"></i> جوال</span></label>
                         </div>
                     </div>
+                    <div class="preview-stage is-desktop" id="previewStage"></div>
                 </div>
 
                 <div class="form-actions">
                     <button type="submit" class="btn-save"><i class="fas fa-save"></i> نشر الإعلان</button>
-                    <a href="ADS.html" class="btn-cancel">إلغاء</a>
+                    <a href="/Home/admin_dashboard.html" class="btn-cancel">إلغاء</a>
                 </div>
             </form>
+
+            <section class="form-container order-card" aria-labelledby="orderTitle">
+                <div class="order-head">
+                    <h3 id="orderTitle"><i class="fas fa-arrow-down-1-9"></i> ترتيب الإعلانات</h3>
+                    <p class="muted">الإعلان الأول في القائمة هو أول ما يظهر للزبائن، ثم يليه الثاني وهكذا.</p>
+                </div>
+                <ol class="order-list" id="orderList"><li class="order-empty">جاري التحميل...</li></ol>
+                <div class="form-actions">
+                    <button type="button" class="btn-save" id="saveOrderBtn" disabled><i class="fas fa-check"></i> حفظ الترتيب</button>
+                </div>
+            </section>
         </main>
     </div>
      <footer class="main-footer">
@@ -177,6 +264,7 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="/Wedgit/script_footer.js"></script>
     <script src="/Wedgit/image_compress.js"></script>
+    <script src="/Wedgit/ad_render.js"></script>
     <script src="add_ads.js"></script>
     <script src="/Wedgit/script_header.js"></script>
 
