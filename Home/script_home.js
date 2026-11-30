@@ -623,7 +623,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     
-    // ===== الإعلانات: شرائح كبيرة + سكرول تلقائي ويدوي (المنطق الكامل في /Wedgit/ad_render.js) =====
+    // ===== الإعلانات: شرائح مضغوطة + سكرول تلقائي ويدوي (المنطق الكامل في /Wedgit/ad_render.js) =====
     const loadAds = async () => {
         const adsContainer = document.getElementById("adsContainer");
         const adsDots = document.getElementById("adsDots");
@@ -679,12 +679,22 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // ===== حوار تفاصيل الإعلان =====
+    // الحركة كلها في ../Wedgit/style_ads.css — هنا نضيف/نزيل .active فقط، مع:
+    // قفل التمرير، إغلاق بـ Esc/النقر خارجاً، حبس التركيز (Tab)، وإعادة التركيز لما كان قبل الفتح.
+    let adModalLastFocus = null;
+
+    const adModalFocusables = (modal) =>
+        Array.prototype.filter.call(
+            modal.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+            (el) => el.getClientRects().length > 0
+        );
+
     window.openAdDetails = (adId) => {
         const ad = adsCache.find((a) => a.id === adId);
         const modal = document.getElementById("adDetailsModal");
         if (!ad || !modal) return;
 
-        const cfg = window.AdRender ? window.AdRender.normalize(ad.settings) : { fit: "cover", posX: 50, posY: 50 };
+        const cfg = window.AdRender ? window.AdRender.normalize(ad.settings) : { fit: "cover", posX: 50, posY: 50, zoom: 100 };
         const imgUrl = window.AdRender ? window.AdRender.imageUrl(ad) : "";
 
         const imageBox = document.getElementById("adModalImage");
@@ -693,10 +703,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const actionsEl = document.getElementById("adModalActions");
 
         if (imageBox) {
-            imageBox.style.backgroundImage = imgUrl ? `url("${imgUrl.replace(/"/g, "%22")}")` : "none";
-            imageBox.style.backgroundSize = cfg.fit === "contain" ? "contain" : "cover";
-            imageBox.style.backgroundRepeat = "no-repeat";
-            imageBox.style.backgroundPosition = `${cfg.posX}% ${cfg.posY}%`;
+            // الصورة تُرسم بـ ::before كي نحرّكها (Ken Burns) دون تحريك الشارة/اللمعة
+            imageBox.style.setProperty("--ad-modal-img", imgUrl ? `url("${imgUrl.replace(/"/g, "%22")}")` : "none");
+            imageBox.style.setProperty("--ad-modal-pos", `${cfg.posX}% ${cfg.posY}%`);
+            imageBox.style.setProperty("--ad-modal-zoom", String((cfg.zoom || 100) / 100));
+            imageBox.dataset.fit = cfg.fit;
+
+            if (!imageBox.querySelector(".ad-modal-badge")) {
+                const badge = document.createElement("span");
+                badge.className = "ad-modal-badge";
+                badge.innerHTML = '<i class="fas fa-bolt" aria-hidden="true"></i> عرض مميز';
+                imageBox.appendChild(badge);
+            }
         }
         if (titleEl) titleEl.textContent = ad.title || "";
 
@@ -709,36 +727,79 @@ document.addEventListener("DOMContentLoaded", () => {
             actionsEl.innerHTML = "";
             const link = window.AdRender ? window.AdRender.safeLink(ad.link) : "";
 
-            const closeBtn = document.createElement("button");
-            closeBtn.type = "button";
-            closeBtn.className = link ? "btn-cancel" : "btn-confirm-order";
-            closeBtn.textContent = link ? "إغلاق" : "حسناً";
-            closeBtn.addEventListener("click", () => window.closeAdDetailsModal());
-            actionsEl.appendChild(closeBtn);
-
             if (link) {
                 const go = document.createElement("button");
                 go.type = "button";
-                go.className = "btn-confirm-order";
-                go.innerHTML = '<i class="fas fa-arrow-left"></i> تصفح العرض';
-                go.addEventListener("click", () => { location.href = link; });
+                go.className = "ad-btn ad-btn--primary";
+                go.innerHTML = '<span>تصفح العرض</span><i class="fas fa-arrow-left" aria-hidden="true"></i>';
+                go.addEventListener("click", () => { window.location.href = link; });
                 actionsEl.appendChild(go);
             }
+
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = link ? "ad-btn ad-btn--ghost" : "ad-btn ad-btn--primary";
+            closeBtn.textContent = link ? "إغلاق" : "حسناً";
+            closeBtn.addEventListener("click", () => window.closeAdDetailsModal());
+            actionsEl.appendChild(closeBtn);
         }
 
+        adModalLastFocus = document.activeElement;
+        const body = modal.querySelector(".ad-modal-body");
+        if (body) body.scrollTop = 0;
+
+        modal.setAttribute("aria-hidden", "false");
         modal.classList.add("active");
+        document.body.classList.add("ad-modal-open");
+
+        const x = modal.querySelector(".close-modal-btn");
+        requestAnimationFrame(() => { if (x) x.focus({ preventScroll: true }); });
     };
 
     window.closeAdDetailsModal = () => {
         const modal = document.getElementById("adDetailsModal");
-        if (modal) modal.classList.remove("active");
+        if (!modal || !modal.classList.contains("active")) return;
+        modal.classList.remove("active");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("ad-modal-open");
+        if (adModalLastFocus && typeof adModalLastFocus.focus === "function") {
+            adModalLastFocus.focus({ preventScroll: true });
+        }
+        adModalLastFocus = null;
     };
 
     const setupAdDetailsModal = () => {
         const modal = document.getElementById("adDetailsModal");
         if (!modal) return;
+
+        // دلالات الوصولية (حتى لا نضطر لتعديل HTML في الصفحتين)
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-hidden", "true");
+        modal.setAttribute("aria-labelledby", "adModalTitle");
+        modal.setAttribute("aria-describedby", "adModalDesc");
+        const x = modal.querySelector(".close-modal-btn");
+        if (x) x.setAttribute("aria-label", "إغلاق");
+
         modal.addEventListener("click", (e) => {
             if (e.target === modal) window.closeAdDetailsModal();
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (!modal.classList.contains("active")) return;
+            if (e.key === "Escape") {
+                e.preventDefault();
+                window.closeAdDetailsModal();
+                return;
+            }
+            if (e.key !== "Tab") return;
+            const items = adModalFocusables(modal);
+            if (!items.length) return;
+            const first = items[0];
+            const last = items[items.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            else if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
         });
     };
 
@@ -762,14 +823,14 @@ window.deleteAd = async (adId, event) => {
         );
 
         if (response.ok) {
-            alert("تم حذف الإعلان بنجاح");
-            loadAds(); 
+            showToast("تم حذف الإعلان بنجاح");
+            loadAds();
         } else {
-            alert("فشل حذف الإعلان");
+            showToast("فشل حذف الإعلان", "error");
         }
     } catch (error) {
         console.error(error);
-        alert("خطأ في الاتصال بالخادم");
+        showToast("خطأ في الاتصال بالخادم", "error");
     }
 };
 

@@ -248,6 +248,7 @@
 
     function setActive(i) {
       index = i;
+      slides.forEach((s, k) => s.classList.toggle("is-active", k === i));
       dots.forEach((d, k) => {
         d.classList.toggle("active", k === i);
         if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
@@ -255,7 +256,15 @@
       schedule();
     }
 
+    let jumpT = null;
     function goTo(i, smooth) {
+      // قفزة تتجاوز شريحة واحدة (من الأخيرة للأولى، أو نقطة بعيدة): scroll-snap-stop: always كان يوقف
+      // التمرير عند الشريحة الوسطى فيرتدّ التشغيل التلقائي بين آخر شريحتين ولا يعود للأولى أبداً.
+      if (Math.abs(i - index) > 1) {
+        track.classList.add("ads-jump");
+        clearTimeout(jumpT);
+        jumpT = setTimeout(() => track.classList.remove("ads-jump"), 1200);
+      }
       const tr = track.getBoundingClientRect();
       const sr = slides[i].getBoundingClientRect();
       const delta = rtl ? sr.right - tr.right : sr.left - tr.left;
@@ -291,9 +300,16 @@
       cleanups.push(() => vis.disconnect());
     }
 
-    on(wrap, "mouseenter", () => { hovering = true; clearTimeout(timer); });
-    on(wrap, "mouseleave", () => { hovering = false; schedule(); });
-    on(wrap, "focusin", () => { focused = true; clearTimeout(timer); });
+    // pointer events + pointerType: على اللمس mouseenter يبقى "عالقاً" بعد أول لمسة ويوقف التشغيل التلقائي للأبد
+    on(wrap, "pointerenter", (e) => { if (e.pointerType === "mouse") { hovering = true; clearTimeout(timer); } });
+    on(wrap, "pointerleave", (e) => { if (e.pointerType === "mouse") { hovering = false; schedule(); } });
+    // التركيز بالفأرة على نقطة/سهم لا يجب أن يوقف التشغيل التلقائي؛ فقط التركيز بالكيبورد (:focus-visible)
+    on(wrap, "focusin", (e) => {
+      let kb = true;
+      try { kb = e.target.matches(":focus-visible"); } catch (err) {}
+      focused = kb;
+      if (kb) clearTimeout(timer);
+    });
     on(wrap, "focusout", () => { focused = false; schedule(); });
     on(track, "pointerdown", interact);
     on(track, "touchstart", interact, { passive: true });
@@ -310,11 +326,13 @@
     let rz;
     on(w, "resize", () => { clearTimeout(rz); rz = setTimeout(() => goTo(index, false), 150); });
 
+    slides[0].classList.add("is-active");
     schedule();
 
     track._adsCtl = {
       destroy() {
         clearTimeout(timer);
+        clearTimeout(jumpT);
         cleanups.forEach((fn) => fn());
         track._adsCtl = null;
       }

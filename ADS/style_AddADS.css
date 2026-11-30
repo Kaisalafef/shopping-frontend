@@ -199,9 +199,9 @@ body {
 
 .preview-stage { width: 100%; margin-inline: auto; transition: max-width 0.3s ease; }
 .preview-stage .ad-slide { flex: none; }
-.preview-stage.is-desktop .ad-slide { --ad-ratio: 16 / 6; }
+.preview-stage.is-desktop .ad-slide { --ad-ratio: 4 / 1; }
 .preview-stage.is-mobile { max-width: 360px; }
-.preview-stage.is-mobile .ad-slide { --ad-ratio: 4 / 3; }
+.preview-stage.is-mobile .ad-slide { --ad-ratio: 16 / 9; min-height: 190px; }
 .preview-stage:not(.has-image) .ad-slide { background: linear-gradient(135deg, #00093f, #1c2a5e); }
 
 /* ---------- ترتيب الإعلانات ---------- */
