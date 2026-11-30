@@ -491,3 +491,14 @@ function renderReviews(reviews) {
     container.appendChild(div);
   });
 }
+const trigger = document.getElementById("pw-image-trigger");
+trigger.addEventListener("click", () => {
+  lightboxImg.src = imageEl.src;
+  lightbox.classList.add("open");
+});
+trigger.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger.click(); }
+});
+lightboxClose.addEventListener("click", () => lightbox.classList.remove("open"));
+lightbox.addEventListener("click", (e) => { if (e.target === lightbox) lightbox.classList.remove("open"); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") lightbox.classList.remove("open"); });
