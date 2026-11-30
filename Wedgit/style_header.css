@@ -398,7 +398,7 @@
 .dropdown li a i {
     width: 18px;
     text-align: center;
-    color: var(--panel-text-muted);
+    color: white;
     transition: color 0.2s, transform 0.2s;
 }
 
