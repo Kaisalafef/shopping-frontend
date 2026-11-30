@@ -1,19 +1,41 @@
-﻿:root { color-scheme: light only; }
+﻿/* ==========================================================================
+   products_style.css — redesigned product grid & cards
+   RTL Arabic storefront · Cairo · Navy #00093F · Orange #FF9700 · Page #F6F7FB
+   Class names / IDs unchanged. No HTML or JS edits required.
+   ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+/* @import must be the first rule in the file to be honoured */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap');
+
+:root { color-scheme: light only; }
 
 :root {
-    --card-bg: #ffffff;
-    --shadow-sm: 0 4px 15px rgba(17,24,39,0.06);
-    --shadow-md: 0 10px 26px rgba(17,24,39,0.10);
+    /* brand */
     --primary-color: #00093f;
     --accent-gold: #ff9700;
     --accent-hover: #e68600;
     --red-danger: #e74c3c;
-    --text-dark: #2d3436;
-    --text-gray: #636e72;
-    --border-radius: 12px;
-    --page-bg: #F6F7FB; /* clean light neutral page, not brand navy */
+    --red-deep: #d63a2a;
+
+    /* surfaces */
+    --page-bg: #F6F7FB;
+    --card-bg: #ffffff;
+    --media-tint: #F9FAFC;
+    --card-border: rgba(0, 9, 63, 0.07);
+    --card-border-hover: rgba(255, 151, 0, 0.35);
+
+    /* text */
+    --text-dark: #1b2036;      /* ≈ 15:1 on white */
+    --text-gray: #5b6478;      /* ≈ 5.9:1 on white (AA) */
+    --text-muted: #6f7788;     /* ≈ 4.6:1 on white (AA) */
+
+    /* shape & depth */
+    --border-radius: 16px;
+    --shadow-sm: 0 1px 2px rgba(0, 9, 63, 0.04), 0 6px 18px rgba(0, 9, 63, 0.05);
+    --shadow-md: 0 2px 4px rgba(0, 9, 63, 0.05), 0 18px 36px rgba(0, 9, 63, 0.11);
+
+    /* motion */
+    --ease-out: cubic-bezier(0.22, 0.8, 0.26, 1);
 }
 
 body {
@@ -22,43 +44,39 @@ body {
     margin: 0;
 }
 
-@keyframes cardFadeInUp {
-    from { opacity: 0; transform: translateY(18px) scale(0.98); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .product-card,
-    .discount-badge,
-    .product-img-wrapper::after {
-        animation-duration: 0.01ms !important;
-    }
-}
-
-/* ================= PRODUCTS GRID & CARDS ================= */
+/* ================= PRODUCTS GRID ================= */
 .products-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 25px;
+    gap: 24px;
     padding: 20px 0;
+    align-items: stretch;
 }
 
+/* ================= CARD ================= */
 .product-card {
     background: var(--card-bg);
     border-radius: var(--border-radius);
-    position: relative; 
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    border: 1px solid rgba(0,0,0,0.06);
+    border: 1px solid var(--card-border);
     box-shadow: var(--shadow-sm);
+    position: relative;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     height: 100%;
+    transition: transform 0.35s var(--ease-out),
+                box-shadow 0.35s var(--ease-out),
+                border-color 0.35s var(--ease-out);
     opacity: 0;
-    animation: cardFadeInUp 0.45s ease both;
+    animation: cardFadeInUp 0.5s var(--ease-out) both;
 }
 
-/* حركة دخول متتالية للبطاقات الأولى الظاهرة على الشاشة */
+@keyframes cardFadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* staggered entrance for the first visible cards */
 .products-grid .product-card:nth-child(1) { animation-delay: 0.02s; }
 .products-grid .product-card:nth-child(2) { animation-delay: 0.06s; }
 .products-grid .product-card:nth-child(3) { animation-delay: 0.10s; }
@@ -68,172 +86,220 @@ body {
 .products-grid .product-card:nth-child(7) { animation-delay: 0.26s; }
 .products-grid .product-card:nth-child(8) { animation-delay: 0.30s; }
 
-.product-card:hover {
-    transform: translateY(-8px);
+/* lift only on devices that really hover (no sticky hover on touch) */
+@media (hover: hover) and (pointer: fine) {
+    .product-card:hover {
+        transform: translateY(-6px);
+        box-shadow: var(--shadow-md);
+        border-color: var(--card-border-hover);
+    }
+    .product-card:hover .product-img-wrapper img {
+        transform: scale(1.07);
+    }
+    .product-card:hover .product-img-wrapper::after {
+        animation: shineSweep 0.9s ease;
+    }
+    .product-card:hover .product-title {
+        color: var(--primary-color);
+    }
+}
+
+/* keyboard focus on the whole card */
+.product-card:focus-within {
+    border-color: var(--card-border-hover);
     box-shadow: var(--shadow-md);
-    border-color: rgba(255, 151, 0, 0.25);
+}
+.card-link-wrapper:focus-visible {
+    outline: 3px solid var(--accent-gold);
+    outline-offset: -3px;
+    border-radius: var(--border-radius);
 }
 
-/* لمسة "زجاجية" لامعة تمر فوق صورة المنتج عند المرور بالماوس */
-.product-img-wrapper::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%);
-    transform: translateX(-120%);
-    pointer-events: none;
-}
-
-.product-card:hover .product-img-wrapper::after {
-    animation: shineSweep 0.9s ease;
-}
-
-@keyframes shineSweep {
-    to { transform: translateX(120%); }
-}
-
+/* link fills the card; admin actions stay pinned to the bottom */
 .card-link-wrapper {
     text-decoration: none;
     color: inherit;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
+/* ================= IMAGE ================= */
 .product-img-wrapper {
+    position: relative;
     width: 100%;
-    height: 220px;
-    background-color: #fff;
+    aspect-ratio: 1 / 1.06;               /* taller, consistent frame, no layout shift */
+    padding: 14px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    position: relative; 
-    box-sizing: border-box;
-    border-bottom: 1px solid #f1f1f1;
+    overflow: hidden;
+    border-bottom: 0;                      /* no hard divider line */
+    background:
+        radial-gradient(120% 90% at 50% 38%, #ffffff 0%, rgba(255,255,255,0) 62%),
+        var(--media-tint);
 }
 
 .product-img-wrapper img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
-    transition: transform 0.5s ease;
+    mix-blend-mode: multiply;              /* white photo backgrounds melt into the tint */
+    transition: transform 0.6s var(--ease-out);
+    will-change: transform;
 }
 
-.product-card:hover .product-img-wrapper img {
-    transform: scale(1.08);
+/* soft sheen on hover */
+.product-img-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.6) 50%, transparent 58%);
+    transform: translateX(-120%);
+    pointer-events: none;
 }
+@keyframes shineSweep { to { transform: translateX(120%); } }
 
+/* ================= DISCOUNT BADGE ================= */
 .discount-badge {
     position: absolute;
     top: 12px;
-    right: 12px; 
-    background: var(--red-danger);
-    color: white;
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    box-shadow: 0 2px 5px rgba(231, 76, 60, 0.4);
+    right: 12px;                           /* start side in RTL */
     z-index: 10;
-    animation: badgeBreath 2.4s ease-in-out infinite;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--red-danger), var(--red-deep));
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: 0.2px;
+    direction: ltr;                        /* keeps "-25%" in the right order */
+    box-shadow: 0 4px 10px rgba(231, 76, 60, 0.35);
+    animation: badgeBreath 3s ease-in-out infinite;
 }
-
 @keyframes badgeBreath {
     0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.06); }
+    50%      { transform: scale(1.05); }
 }
 
+/* ================= INFO ================= */
 .product-info {
-    padding: 20px;
-    flex-grow: 1;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 18px;
+    border-top: 1px solid rgba(0, 9, 63, 0.05);
+    text-align: right;
 }
 
 .product-title {
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 700;
+    line-height: 1.6;
     color: var(--text-dark);
-    margin-bottom: 10px;
-    line-height: 1.5;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    height: 3em; 
+    min-height: 3.2em;                     /* 2 lines reserved → prices align across a row */
+    margin: 0;
+    text-wrap: balance;
+    transition: color 0.25s ease;
 }
 
+/* ================= PRICE ================= */
 .product-price {
-    margin-top: auto;
+    margin-top: auto;                      /* always pinned to the card bottom */
     display: flex;
-    flex-direction: column; 
-    gap: 2px;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(0, 9, 63, 0.09);
 }
 
-.regular-price {
-    font-size: 1.2rem;
+.regular-price,
+.new-price {
+    font-size: 1.3rem;
     font-weight: 800;
-    color: var(--primary-color);
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+    font-variant-numeric: tabular-nums;
 }
+.regular-price { color: var(--primary-color); }
+.new-price     { color: var(--red-deep); }     /* ≈ 5:1 on white */
 
 .price-container {
     display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+    row-gap: 2px;
 }
 
 .old-price {
-    text-decoration: line-through;
-    color: #95a5a6;
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: rgba(91, 100, 120, 0.6);
+    font-variant-numeric: tabular-nums;
 }
 
-.new-price {
-    color: var(--red-danger);
-    font-weight: 800;
-    font-size: 1.3rem;
-}
-
+/* converted price: quiet, on its own line */
 .usd-price {
-    color: var(--text-gray);
+    display: block;
     font-size: 0.8rem;
     font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-gray);
+    direction: ltr;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.price-container .usd-price {
+    flex-basis: 100%;
 }
 
+/* ================= EMPTY STATE ================= */
 .no-results {
     grid-column: 1 / -1;
     text-align: center;
-    padding: 60px;
-    background: white;
+    padding: 60px 20px;
+    background: #fff;
     border-radius: var(--border-radius);
+    border: 1px solid var(--card-border);
     color: var(--text-gray);
-    font-size: 1.2rem;
+    font-size: 1.15rem;
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    border: 1px solid #EEF0F5;
+    gap: 14px;
 }
 
 /* ================= ADMIN ACTIONS ================= */
 .admin-actions {
-    display: flex;
-    gap: 8px;
-    padding: 10px 12px 14px 12px;
-    background: #ffffff;
-    border-top: 1px solid #f1f5f9;
     position: relative;
     z-index: 10;
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px 14px;
+    background: #fff;
+    border-top: 1px solid rgba(0, 9, 63, 0.06);
 }
 
 .admin-btn {
     flex: 1;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 8px;
+    min-height: 40px;
+    padding: 8px;
+    border: 0;
+    border-radius: 10px;
     font-family: 'Cairo', sans-serif;
     font-size: 0.85rem;
     font-weight: 700;
@@ -242,36 +308,30 @@ body {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    transition: all 0.2s ease;
-    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.admin-btn:active { transform: scale(0.97); }
+.admin-btn:focus-visible {
+    outline: 3px solid rgba(0, 9, 63, 0.35);
+    outline-offset: 2px;
 }
 
-.edit-btn {
-    background: #fff1de;
-    color: var(--primary-color);
-}
+.edit-btn   { background: #fff1de; color: var(--primary-color); }
+.delete-btn { background: #fee2e2; color: #b91c1c; }
 
-.edit-btn:active, .edit-btn:hover {
-    background: var(--accent-gold);
-    color: #ffffff;
+@media (hover: hover) {
+    .edit-btn:hover   { background: var(--accent-gold); color: #fff; }
+    .delete-btn:hover { background: #dc2626; color: #fff; }
 }
-
-.delete-btn {
-    background: #fee2e2;
-    color: #dc2626;
-}
-
-.delete-btn:active, .delete-btn:hover {
-    background: #dc2626;
-    color: #ffffff;
-}
+.edit-btn:active   { background: var(--accent-gold); color: #fff; }
+.delete-btn:active { background: #dc2626; color: #fff; }
 
 a, button, .product-card, .admin-btn {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
 }
 
-/* ================= TOAST NOTIFICATIONS ================= */
+/* ================= TOAST NOTIFICATIONS (unchanged) ================= */
 #toast-box {
     position: fixed;
     top: 20px;
@@ -301,29 +361,16 @@ a, button, .product-card, .admin-btn {
     overflow: hidden;
     font-family: 'Cairo', sans-serif;
     box-sizing: border-box;
+    position: relative;
     animation: toastSlideInLeft 0.3s ease-out forwards;
 }
-
-.toast i {
-    font-size: 16px;
-    margin-right: 2px;
-    margin-left: 8px;
-    flex-shrink: 0;
-}
-
-.toast span {
-    flex-grow: 1;
-    line-height: 1.2;
-    color: var(--text-dark);
-    word-break: break-word;
-}
+.toast i { font-size: 16px; margin-right: 2px; margin-left: 8px; flex-shrink: 0; }
+.toast span { flex-grow: 1; line-height: 1.2; color: var(--text-dark); word-break: break-word; }
 
 .toast.success { border-right: 4px solid #2ecc71; }
 .toast.success i { color: #2ecc71; }
-
 .toast.error { border-right: 4px solid #e74c3c; }
 .toast.error i { color: #e74c3c; }
-
 .toast.warning { border-right: 4px solid var(--accent-gold); }
 .toast.warning i { color: var(--accent-gold); }
 
@@ -337,130 +384,112 @@ a, button, .product-card, .admin-btn {
     background: rgba(0,0,0,0.06);
     animation: timeOut 4s linear forwards;
 }
-
 @keyframes toastSlideInLeft {
-    from {
-        opacity: 0;
-        transform: translateX(-20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
+    from { opacity: 0; transform: translateX(-20px); }
+    to   { opacity: 1; transform: translateX(0); }
 }
+.toast.hide { animation: toastSlideOutLeft 0.3s ease-in forwards; }
+@keyframes toastSlideOutLeft { to { opacity: 0; transform: translateX(-20px); } }
+@keyframes timeOut { 100% { width: 0; } }
 
-.toast.hide {
-    animation: toastSlideOutLeft 0.3s ease-in forwards;
-}
-
-@keyframes toastSlideOutLeft {
-    to {
-        opacity: 0;
-        transform: translateX(-20px);
+/* ==========================================================================
+   TABLET
+   ========================================================================== */
+@media (max-width: 900px) {
+    .products-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 18px;
     }
-}
-
-@keyframes timeOut {
-    100% { width: 0; }
 }
 
 /* ==========================================================================
-   التجاوب مع الموبايل (تصغير شامل لجميع النصوص والأزرار والعناصر)
+   MOBILE — 2 columns
    ========================================================================== */
 @media (max-width: 600px) {
     .products-grid {
-        grid-template-columns: repeat(2, 1fr); 
-        gap: 8px;
-        padding: 8px 4px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 10px 6px;
     }
 
+    .product-card { border-radius: 14px; }
+
     .product-img-wrapper {
-        height: 130px;
+        aspect-ratio: 1 / 1;
         padding: 8px;
+    }
+
+    .discount-badge {
+        top: 8px;
+        right: 8px;
+        padding: 2px 8px;
+        font-size: 0.7rem;
     }
 
     .product-info {
-        padding: 8px;
+        gap: 8px;
+        padding: 10px 10px 12px;
     }
 
-    /* تصغير عنوان المنتج */
     .product-title {
-        font-size: 0.78rem;
-        line-height: 1.3;
-        height: 2.6em;
-        margin-bottom: 6px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        min-height: 3.1em;
     }
 
-    /* تصغير الأسعار */
-    .regular-price {
-        font-size: 0.85rem;
-    }
+    .product-price { padding-top: 8px; }
 
-    .new-price {
-        font-size: 0.88rem;
-    }
-    
-    .old-price {
-        font-size: 0.72rem;
-    }
+    .regular-price,
+    .new-price { font-size: 1rem; }
 
-    .price-container {
-        gap: 4px;
-    }
+    .old-price { font-size: 0.74rem; }
 
-    /* تصغير شارة الخصم */
-    .discount-badge {
-        font-size: 0.65rem;
-        padding: 2px 6px;
-        top: 6px;
-        right: 6px;
-        border-radius: 12px;
-    }
+    .price-container { column-gap: 6px; }
 
-    /* تصغير أزرار الأدمن (تعديل وحذف) */
-    .admin-actions {
-        padding: 6px;
-        gap: 4px;
-    }
+    .usd-price { font-size: 0.7rem; }
 
+    .admin-actions { padding: 8px; gap: 6px; }
     .admin-btn {
+        min-height: 38px;
         padding: 6px 4px;
-        font-size: 0.72rem;
-        border-radius: 6px;
-        gap: 3px;
+        font-size: 0.74rem;
+        border-radius: 8px;
+        gap: 4px;
     }
+    .admin-btn i { font-size: 0.75rem; }
 
-    .admin-btn i {
-        font-size: 0.75rem;
-    }
+    .no-results { padding: 30px 15px; font-size: 0.9rem; gap: 10px; }
 
-    .admin-btn span {
-        display: inline-block;
-    }
+    #toast-box { top: 12px; left: 12px; max-width: 180px; }
+    .toast { font-size: 0.7rem; min-height: 32px; padding: 4px 6px; border-radius: 5px; }
+    .toast i { font-size: 13px; margin-left: 4px; }
+}
 
-    /* تصغير رسالة عدم وجود نتائج */
-    .no-results {
-        padding: 30px 15px;
-        font-size: 0.9rem;
-        gap: 10px;
-    }
+@media (max-width: 360px) {
+    .products-grid { gap: 8px; }
+    .product-title { font-size: 0.78rem; }
+    .regular-price, .new-price { font-size: 0.95rem; }
+}
 
-    /* تصغير صندوق التنبيهات */
-    #toast-box {
-        top: 12px;
-        left: 12px;
-        max-width: 180px;
-    }
-
+/* ==========================================================================
+   REDUCED MOTION — keep content, drop movement
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    .product-card,
+    .discount-badge,
+    .product-img-wrapper::after,
     .toast {
-        font-size: 0.7rem;
-        min-height: 32px;
-        padding: 4px 6px;
-        border-radius: 5px;
+        animation: none !important;
     }
-
-    .toast i {
-        font-size: 13px;
-        margin-left: 4px;
+    .product-card { opacity: 1; }
+    .product-card,
+    .product-img-wrapper img,
+    .admin-btn,
+    .product-title {
+        transition: none !important;
+    }
+    .product-card:hover,
+    .product-card:hover .product-img-wrapper img {
+        transform: none !important;
     }
 }
