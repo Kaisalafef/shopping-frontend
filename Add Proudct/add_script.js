@@ -10,19 +10,7 @@ const getAuthHeaders = () => ({
   const API_BASE = "https://api.tasswek.com/api";
   const CATEGORY_FIELD_NAME = "category_id";
 
-  // قائمة بأشهر الأيقونات المناسبة للأقسام
-  const CATEGORY_ICONS = [
-    "fa-solid fa-shirt", "fa-solid fa-shoe-prints", "fa-solid fa-glasses",
-    "fa-solid fa-clock", "fa-solid fa-gem", "fa-solid fa-laptop",
-    "fa-solid fa-mobile-screen", "fa-solid fa-headphones", "fa-solid fa-camera",
-    "fa-solid fa-gamepad", "fa-solid fa-tv", "fa-solid fa-plug",
-    "fa-solid fa-couch", "fa-solid fa-bed", "fa-solid fa-blender",
-    "fa-solid fa-utensils", "fa-solid fa-dumbbell", "fa-solid fa-basketball",
-    "fa-solid fa-car", "fa-solid fa-motorcycle", "fa-solid fa-bicycle",
-    "fa-solid fa-baby-carriage", "fa-solid fa-puzzle-piece", "fa-solid fa-book",
-    "fa-solid fa-pen-nib", "fa-solid fa-palette", "fa-solid fa-music",
-    "fa-solid fa-gift", "fa-solid fa-bag-shopping", "fa-solid fa-tag"
-  ];
+  // قائمة الأيقونات في /Wedgit/category_icons.js (window.CategoryIcons)
 
   const COLORS = [
     { label: "أسود", value: "black" }, { label: "أبيض", value: "white" },
@@ -128,24 +116,14 @@ const getAuthHeaders = () => ({
   // ===== دالة طباعة الأيقونات في الواجهة =====
   function renderIcons() {
     if (!els.iconGrid) return;
-    els.iconGrid.innerHTML = "";
-    
-    CATEGORY_ICONS.forEach((iconClass) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "icon-option";
-      btn.innerHTML = `<i class="${iconClass}"></i>`;
-      
-      btn.onclick = () => {
-        // إزالة التحديد عن كل الأيقونات
-        document.querySelectorAll(".icon-option").forEach(b => b.classList.remove("active"));
-        // تظليل الأيقونة المحددة
-        btn.classList.add("active");
-        // حفظ قيمة الكلاس في الحقل المخفي
-        els.categoryIconInput.value = iconClass;
-      };
-      
-      els.iconGrid.appendChild(btn);
+    if (!window.CategoryIcons) {
+      console.error("category_icons.js غير محمّل — أضف <script src=\"/Wedgit/category_icons.js\"> قبل add_script.js");
+      els.iconGrid.textContent = "تعذر تحميل الأيقونات";
+      return;
+    }
+    window.CategoryIcons.renderPicker(els.iconGrid, {
+      selected: els.categoryIconInput.value,
+      onSelect: (value) => { els.categoryIconInput.value = value; },
     });
   }
 
@@ -186,8 +164,9 @@ const getAuthHeaders = () => ({
   function resetCategoryModalFields() {
     els.newCategoryName.value = "";
     els.categoryIconInput.value = "";
-    // إزالة التحديد المرئي عن الأيقونات
-    document.querySelectorAll(".icon-option").forEach(b => b.classList.remove("active"));
+    // إزالة التحديد وإعادة الشبكة لأولها
+    renderIcons();
+    if (els.iconGrid) els.iconGrid.scrollTop = 0;
   }
 
   function openCategoryModal() {

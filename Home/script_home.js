@@ -13,208 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // ذاكرة مؤقتة لآخر قائمة إعلانات تم جلبها (تُستخدم عند فتح حوار تفاصيل الإعلان)
     let adsCache = [];
 
-    // نفس قائمة الأيقونات المستخدمة في صفحة إضافة المنتج، لضمان نفس التجربة عند التعديل
-    const CATEGORY_ICONS = [
-    // 👗 الأزياء والملابس
-    "fa-solid fa-shirt",
-    "fa-solid fa-person-dress",
-    "fa-solid fa-person",
-    "fa-solid fa-vest",
-    "fa-solid fa-user-tie",
-    "fa-solid fa-hat-cowboy",
-    "fa-solid fa-mitten",
-    "fa-solid fa-socks",
-    "fa-solid fa-shoe-prints",
-    "fa-solid fa-boot",
-    "fa-solid fa-glasses",
-    "fa-solid fa-ring",
-    "fa-solid fa-gem",
-    "fa-solid fa-bag-shopping",
-    "fa-solid fa-wallet",
-    "fa-solid fa-scarf",
+    // قائمة الأيقونات وعرضها في /Wedgit/category_icons.js (window.CategoryIcons)
 
-    // 👩 أزياء نسائية
-    "fa-solid fa-person-dress",
-    "fa-solid fa-person-dress-burst",
-    "fa-solid fa-vest-patches",
-    "fa-solid fa-handbag",
-    "fa-solid fa-shoe-prints",
-    "fa-solid fa-gem",
-
-    // 👨 أزياء رجالية
-    "fa-solid fa-person",
-    "fa-solid fa-user-tie",
-    "fa-solid fa-shirt",
-    "fa-solid fa-vest",
-    "fa-solid fa-hat-cowboy",
-    "fa-solid fa-wallet",
-
-    // 👶 الأطفال
-    "fa-solid fa-baby",
-    "fa-solid fa-baby-carriage",
-    "fa-solid fa-child",
-    "fa-solid fa-puzzle-piece",
-    "fa-solid fa-gamepad",
-    "fa-solid fa-shapes",
-
-    // 💄 الجمال والعناية
-    "fa-solid fa-spray-can-sparkles",
-    "fa-solid fa-wand-magic-sparkles",
-    "fa-solid fa-heart",
-    "fa-solid fa-face-smile",
-    "fa-solid fa-hand",
-    "fa-solid fa-bottle-droplet",
-    "fa-solid fa-pump-soap",
-    "fa-solid fa-scissors",
-
-    // 📱 الإلكترونيات
-    "fa-solid fa-laptop",
-    "fa-solid fa-mobile-screen",
-    "fa-solid fa-tablet-screen-button",
-    "fa-solid fa-desktop",
-    "fa-solid fa-headphones",
-    "fa-solid fa-headphones-simple",
-    "fa-solid fa-camera",
-    "fa-solid fa-video",
-    "fa-solid fa-tv",
-    "fa-solid fa-gamepad",
-    "fa-solid fa-keyboard",
-    "fa-solid fa-computer-mouse",
-    "fa-solid fa-microchip",
-    "fa-solid fa-memory",
-    "fa-solid fa-hard-drive",
-    "fa-solid fa-usb",
-    "fa-solid fa-plug",
-    "fa-solid fa-battery-full",
-
-    // 🏠 المنزل والأثاث
-    "fa-solid fa-house",
-    "fa-solid fa-couch",
-    "fa-solid fa-bed",
-    "fa-solid fa-chair",
-    "fa-solid fa-table",
-    "fa-solid fa-kitchen-set",
-    "fa-solid fa-blender",
-    "fa-solid fa-mug-hot",
-    "fa-solid fa-utensils",
-    "fa-solid fa-plate-wheat",
-    "fa-solid fa-faucet",
-    "fa-solid fa-lightbulb",
-    "fa-solid fa-fan",
-    "fa-solid fa-vacuum",
-
-    // 🍔 الطعام والمشروبات
-    "fa-solid fa-utensils",
-    "fa-solid fa-burger",
-    "fa-solid fa-pizza-slice",
-    "fa-solid fa-apple-whole",
-    "fa-solid fa-carrot",
-    "fa-solid fa-lemon",
-    "fa-solid fa-ice-cream",
-    "fa-solid fa-cake-candles",
-    "fa-solid fa-mug-hot",
-    "fa-solid fa-bottle-water",
-    "fa-solid fa-wine-glass",
-
-    // 🏋️ الرياضة
-    "fa-solid fa-dumbbell",
-    "fa-solid fa-person-running",
-    "fa-solid fa-person-swimming",
-    "fa-solid fa-person-biking",
-    "fa-solid fa-basketball",
-    "fa-solid fa-futbol",
-    "fa-solid fa-volleyball",
-    "fa-solid fa-baseball",
-    "fa-solid fa-football",
-    "fa-solid fa-table-tennis-paddle-ball",
-    "fa-solid fa-medal",
-    "fa-solid fa-trophy",
-
-    // 🚗 السيارات والمركبات
-    "fa-solid fa-car",
-    "fa-solid fa-car-side",
-    "fa-solid fa-car-rear",
-    "fa-solid fa-truck",
-    "fa-solid fa-van-shuttle",
-    "fa-solid fa-motorcycle",
-    "fa-solid fa-bicycle",
-    "fa-solid fa-scooter",
-    "fa-solid fa-gas-pump",
-    "fa-solid fa-car-battery",
-    "fa-solid fa-wrench",
-
-    // 💍 المجوهرات والساعات
-    "fa-solid fa-gem",
-    "fa-solid fa-ring",
-    "fa-solid fa-clock",
-    "fa-solid fa-stopwatch",
-    "fa-solid fa-hourglass",
-    "fa-solid fa-crown",
-
-    // 📚 الكتب والتعليم
-    "fa-solid fa-book",
-    "fa-solid fa-book-open",
-    "fa-solid fa-bookmark",
-    "fa-solid fa-graduation-cap",
-    "fa-solid fa-school",
-    "fa-solid fa-pencil",
-    "fa-solid fa-pen",
-    "fa-solid fa-pen-nib",
-    "fa-solid fa-calculator",
-    "fa-solid fa-ruler",
-
-    // 🎨 الفن والهوايات
-    "fa-solid fa-palette",
-    "fa-solid fa-paintbrush",
-    "fa-solid fa-music",
-    "fa-solid fa-guitar",
-    "fa-solid fa-microphone",
-    "fa-solid fa-camera-retro",
-    "fa-solid fa-film",
-    "fa-solid fa-puzzle-piece",
-    "fa-solid fa-chess",
-    "fa-solid fa-dice",
-
-    // 🐶 الحيوانات
-    "fa-solid fa-dog",
-    "fa-solid fa-cat",
-    "fa-solid fa-fish",
-    "fa-solid fa-dove",
-    "fa-solid fa-horse",
-
-    // 🌱 الحدائق والزراعة
-    "fa-solid fa-seedling",
-    "fa-solid fa-leaf",
-    "fa-solid fa-tree",
-    "fa-solid fa-spa",
-    "fa-solid fa-wheat-awn",
-    "fa-solid fa-sun",
-
-    // 🛠️ الأدوات والصيانة
-    "fa-solid fa-wrench",
-    "fa-solid fa-screwdriver-wrench",
-    "fa-solid fa-hammer",
-    "fa-solid fa-screwdriver",
-    "fa-solid fa-toolbox",
-    "fa-solid fa-gears",
-    "fa-solid fa-bolt",
-
-    // 🎁 عام / متنوع
-    "fa-solid fa-gift",
-    "fa-solid fa-box",
-    "fa-solid fa-box-open",
-    "fa-solid fa-tag",
-    "fa-solid fa-tags",
-    "fa-solid fa-cart-shopping",
-    "fa-solid fa-basket-shopping",
-    "fa-solid fa-store",
-    "fa-solid fa-shop",
-    "fa-solid fa-star",
-    "fa-solid fa-heart",
-    "fa-solid fa-fire",
-    "fa-solid fa-percent",
-    "fa-solid fa-shapes"
-];
 
     const fetchExchangeRate = async () => {
         try {
@@ -293,16 +93,16 @@ document.addEventListener("DOMContentLoaded", () => {
                     const roleParam = isAdmin ? "&role=admin" : "";
                     const href = `/Proudcts/Products.html?cat=${encodeURIComponent(cat.slug)}${roleParam}`;
 
-                    // أيقونة القسم من الجدول (fontawesome class مثل "fa-laptop"),
+                    // أيقونة القسم من الجدول (Tabler مثل "ti ti-shirt" — والقديمة fa-... تُحوَّل تلقائياً)،
                     // مع صورة القسم كبديل، ثم أيقونة افتراضية إن لم يوجد أي منهما
                     let iconHtml;
-                    if (cat.icon) {
-                        const iconClass = cat.icon.startsWith("fa-") ? cat.icon : `fa-${cat.icon}`;
-                        iconHtml = `<i class="fas ${iconClass}"></i>`;
+                    const customIcon = window.CategoryIcons ? window.CategoryIcons.html(cat.icon) : "";
+                    if (customIcon) {
+                        iconHtml = customIcon;
                     } else if (cat.image) {
                         iconHtml = `<img src="${cat.image}" alt="${cat.name}" style="width:32px;height:32px;object-fit:contain;">`;
                     } else {
-                        iconHtml = `<i class="fas fa-shapes"></i>`;
+                        iconHtml = `<i class="ti ti-category-2" aria-hidden="true"></i>`;
                     }
 
                     // أزرار تعديل/حذف القسم تظهر فقط للأدمن، وهي خارج رابط <a> لتفادي فتح الصفحة عند الضغط عليها
@@ -342,24 +142,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const grid = document.getElementById("editIconGrid");
         if (!grid) return;
 
-        grid.innerHTML = "";
-        grid.dataset.selectedIcon = selectedIcon || "";
-
-        CATEGORY_ICONS.forEach((iconClass) => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "icon-option";
-            if (iconClass === selectedIcon) btn.classList.add("active");
-            btn.innerHTML = `<i class="${iconClass}"></i>`;
-
-            btn.onclick = () => {
-                grid.querySelectorAll(".icon-option").forEach((b) => b.classList.remove("active"));
-                btn.classList.add("active");
-                grid.dataset.selectedIcon = iconClass;
-            };
-
-            grid.appendChild(btn);
-        });
+        if (!window.CategoryIcons) {
+            console.error("category_icons.js غير محمّل — أضف <script src=\"/Wedgit/category_icons.js\"> قبل script_home.js");
+            grid.textContent = "تعذر تحميل الأيقونات";
+            return;
+        }
+        // القيمة المختارة تُحفظ في grid.dataset.selectedIcon وتُقرأ عند الحفظ
+        window.CategoryIcons.renderPicker(grid, { selected: selectedIcon || "" });
     };
 
     // ===== فتح/إغلاق نافذة تعديل القسم =====
