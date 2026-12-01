@@ -158,8 +158,8 @@ body {
 
 .pdf-card-title {
     color: var(--text-light);
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 
 /* أزرار تعديل/حذف القسم (للأدمن فقط) */
