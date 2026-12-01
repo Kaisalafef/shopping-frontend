@@ -6,7 +6,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>إدارة المنتجات | إضافة منتج جديد</title>
+        <title>إدارة المنتجات | تعديل منتج</title>
         <link rel="stylesheet"
             href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
         <link
@@ -87,9 +87,8 @@
         <main class="container">
             <header class="page-header">
                 <div class="header-content">
-                    <h1>إضافة منتج جديد</h1>
-                    <p class="subtitle">أدخل تفاصيل المنتج ليتم عرضها في
-                        المتجر.</p>
+                    <h1>تعديل المنتج</h1>
+                    <p class="subtitle">عدّل تفاصيل المنتج وصوره ومقاساته ثم احفظ التعديلات.</p>
                 </div>
                 <input type="hidden" id="prodId">
             </header>
@@ -146,6 +145,52 @@
                             class="form-input" placeholder="مثال: Nike, Zara" />
                     </div>
                 </section>
+
+                <aside class="sidebar">
+                    <!-- ===== IMAGES ===== -->
+                    <div class="card">
+                        <div class="card-header-flex">
+                            <h3 class="card-title">صور المنتج <span class="count-pill" id="imagesCount">0</span></h3>
+                            <button type="button" id="addImagesBtn"
+                                class="btn btn-sm btn-outline">
+                                <i class="fas fa-plus"></i> إضافة صور
+                            </button>
+                        </div>
+
+                        <div id="imagesList" class="images-grid hidden"></div>
+                        <p id="imagesError" class="error-msg hidden" role="alert">يجب أن يحتفظ المنتج بصورة واحدة على الأقل.</p>
+
+                        <label class="dropzone" id="dropzone" for="imagesInput">
+                            <span class="dropzone__icon"><i class="fas fa-images" aria-hidden="true"></i></span>
+                            <span class="dropzone__title">اسحب صوراً جديدة هنا أو اضغط للاختيار</span>
+                            <span class="dropzone__hint">عدة صور دفعة واحدة · JPG / PNG / WEBP</span>
+                        </label>
+                        <input id="imagesInput" type="file" accept="image/*" multiple class="sr-only">
+
+                        <p class="field-hint">اللون اختياري لكل صورة. الصور المحذوفة تُزال عند الحفظ فقط، ويمكنك التراجع قبلها. الصورة الرئيسية هي أقدم صورة متبقية.</p>
+                    </div>
+
+                    <!-- ===== SIZES ===== -->
+                    <div class="card">
+                        <div class="card-header-flex">
+                            <h3 class="card-title">المقاسات <span class="count-pill" id="sizesCount">0</span></h3>
+                        </div>
+
+                        <label for="sizeInput">إضافة مقاس</label>
+                        <div class="size-adder">
+                            <input id="sizeInput" type="text" class="form-input"
+                                maxlength="50" autocomplete="off"
+                                placeholder="مثال: XL ثم اضغط Enter" />
+                            <button type="button" id="addSizeBtn" class="btn btn-outline">إضافة</button>
+                        </div>
+                        <p class="field-hint">يمكنك لصق عدة مقاسات مفصولة بفاصلة، مثل: S, M, L</p>
+
+                        <div id="sizeSuggest" class="size-suggest" role="group" aria-label="اقتراحات سريعة للمقاسات"></div>
+
+                        <ul id="sizesList" class="size-chips" aria-label="المقاسات المضافة"></ul>
+                        <p id="sizesEmpty" class="empty-hint">لا توجد مقاسات، سيُعرض المنتج بدون خيار مقاس.</p>
+                    </div>
+                </aside>
 
                 <footer class="form-actions"
                     style="grid-column: 1 / -1; display:flex; gap:1rem; margin-top:1rem;">
@@ -217,6 +262,7 @@
         <script src="/Wedgit/script_header.js"></script>
          <script src="/Wedgit/script_footer.js"></script>
 
+        <script src="/Wedgit/image_compress.js"></script>
         <script src="edit_script.js"></script>
     </body>
 
