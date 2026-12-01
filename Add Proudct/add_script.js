@@ -27,7 +27,7 @@ const getAuthHeaders = () => ({
   ];
 
   const state = {
-    colors: [], sizes: [], colorId: 0, sizeId: 0, isEdit: false, productId: null,
+    images: [], sizes: [], imageId: 0, sizeId: 0, isEdit: false, productId: null,
     exchangeRate: null,
   };
 
@@ -81,6 +81,9 @@ const getAuthHeaders = () => ({
     colorsList: document.getElementById("colorsList"),
     sizesList: document.getElementById("sizesList"),
     addColorBtn: document.getElementById("addColorBtn"),
+    imagesInput: document.getElementById("imagesInput"),
+    dropzone: document.getElementById("dropzone"),
+    imagesCount: document.getElementById("imagesCount"),
     addSizeBtn: document.getElementById("addSizeBtn"),
     saveBtn: document.getElementById("saveBtn"),
     
@@ -229,70 +232,79 @@ const getAuthHeaders = () => ({
     }
   }
 
-  // --- دوال المنتجات (الألوان والمقاسات) ... لم يتم تغييرها ---
-  const addColorRow = (data = {}) => {
-    const id = ++state.colorId;
-    const initialImage = data.image || "";
-    const shouldShowImage = initialImage !== "";
-    const color = { id, value: data.color || "", file: null, image: initialImage };
-    state.colors.push(color);
+  // ===== الصور + الألوان (اللون اختياري لكل صورة) =====
+  const MAX_IMAGES = 12;
+  // أسماء ألوان غير معروفة لـ CSS: نعرض لها درجة تقريبية فقط في المعاينة
+  const COLOR_FALLBACK_HEX = { emerald: "#50C878", chestnut: "#954535" };
+  const dotColor = (v) => COLOR_FALLBACK_HEX[v] || v || "";
 
-    const row = document.createElement("div");
-    row.className = "option-item";
-    row.innerHTML = `
-      <select class="form-select" style="margin-bottom: 0.5rem ;">
-          <option value="">اختر لون</option>
-          ${COLORS.map(c => `<option value="${c.value}">${c.label}</option>`).join("")}
-      </select>
-      <div class="preview-container" style="text-align: center; margin-bottom: 10px;">
-          <img class="img-preview" src="${initialImage}" alt="معاينة الصورة" 
-               style="width: 100%; max-height: 200px; object-fit: contain; border-radius: 8px; border: 1px solid #e5e7eb; padding: 4px; display: ${shouldShowImage ? "block" : "none"};">
-      </div>
-      <label class="custom-file-upload">
-          <input type="file" accept="image/*">
-          <i class="${shouldShowImage ? "fas fa-check-circle" : "fas fa-cloud-upload-alt"}"></i>
-          <span class="upload-text">${shouldShowImage ? "تغيير الصورة" : "اختر صورة للون"}</span>
-      </label>
-      <button type="button" class="btn-remove" style="position: absolute; left: 10px; top: 10px;">&times;</button>
-  `;
-    const select = row.querySelector("select");
-    const fileInput = row.querySelector("input[type=file]");
-    const uploadLabel = row.querySelector(".custom-file-upload");
-    const uploadText = row.querySelector(".upload-text");
-    const uploadIcon = row.querySelector(".custom-file-upload i");
-    const imgPreview = row.querySelector(".img-preview");
-    const remove = row.querySelector(".btn-remove");
+  const renderImages = () => {
+    els.colorsList.innerHTML = "";
 
-    select.value = color.value;
-    select.onchange = (e) => (color.value = e.target.value);
+    state.images.forEach((img, index) => {
+      const card = document.createElement("div");
+      card.className = "image-card" + (index === 0 ? " is-main" : "");
+      card.innerHTML = `
+        <div class="image-card__thumb">
+          <img alt="معاينة الصورة ${index + 1}">
+          ${index === 0 ? '<span class="image-card__badge">رئيسية</span>' : ""}
+          <button type="button" class="image-card__remove" aria-label="حذف الصورة" title="حذف">&times;</button>
+          ${index !== 0 ? '<button type="button" class="image-card__main" aria-label="جعلها الصورة الرئيسية" title="جعلها رئيسية"><i class="fas fa-star"></i></button>' : ""}
+        </div>
+        <div class="image-card__color">
+          <span class="color-dot is-none" aria-hidden="true"></span>
+          <select class="form-select" aria-label="لون الصورة ${index + 1}">
+            <option value="">بدون لون</option>
+            ${COLORS.map((c) => `<option value="${c.value}"${c.value === img.color ? " selected" : ""}>${c.label}</option>`).join("")}
+          </select>
+        </div>`;
 
-    fileInput.onchange = (e) => {
-      const file = e.target.files[0];
-      color.file = file;
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-          imgPreview.src = e.target.result;
-          imgPreview.style.display = "block";
+      card.querySelector("img").src = img.url;
+
+      const dot = card.querySelector(".color-dot");
+      const select = card.querySelector("select");
+      const paintDot = () => {
+        const c = dotColor(img.color);
+        dot.style.background = c;
+        dot.classList.toggle("is-none", !c);
+      };
+      paintDot();
+      select.onchange = (e) => { img.color = e.target.value; paintDot(); };
+
+      card.querySelector(".image-card__remove").onclick = () => {
+        URL.revokeObjectURL(img.url);
+        state.images = state.images.filter((x) => x.id !== img.id);
+        renderImages();
+      };
+
+      const mainBtn = card.querySelector(".image-card__main");
+      if (mainBtn) {
+        mainBtn.onclick = () => {
+          const i = state.images.findIndex((x) => x.id === img.id);
+          state.images.unshift(state.images.splice(i, 1)[0]);
+          renderImages();
         };
-        reader.readAsDataURL(file);
-        uploadLabel.classList.add("uploaded");
-        uploadText.textContent = file.name.length > 20 ? file.name.substring(0, 20) + "..." : file.name;
-        uploadIcon.className = "fas fa-check-circle";
-      } else {
-        if (!initialImage) {
-          imgPreview.style.display = "none";
-          uploadLabel.classList.remove("uploaded");
-          uploadText.textContent = "اختر صورة للون";
-          uploadIcon.className = "fas fa-cloud-upload-alt";
-        }
       }
-    };
-    remove.onclick = () => {
-      row.remove();
-      state.colors = state.colors.filter((c) => c.id !== id);
-    };
-    els.colorsList.appendChild(row);
+
+      els.colorsList.appendChild(card);
+    });
+
+    els.imagesCount.textContent = state.images.length;
+    els.colorsList.classList.toggle("hidden", !state.images.length);
+  };
+
+  const addImages = (fileList) => {
+    let skipped = 0;
+    for (const file of Array.from(fileList || [])) {
+      if (!file.type.startsWith("image/")) { skipped++; continue; }
+      if (state.images.length >= MAX_IMAGES) {
+        showToast(`الحد الأقصى ${MAX_IMAGES} صورة لكل منتج`, "warning");
+        break;
+      }
+      state.images.push({ id: ++state.imageId, file, color: "", url: URL.createObjectURL(file) });
+    }
+    if (skipped) showToast(`تم تجاهل ${skipped} ملف لأنه ليس صورة`, "warning");
+    renderImages();
   };
 
   const addSizeRow = (value = "") => {
@@ -320,20 +332,8 @@ const getAuthHeaders = () => ({
     if (!els.title.value || !els.price.value || !els.category.value) {
       showToast("يرجى ملء الحقول الأساسية", "warning"); return;
     }
-    if (!state.colors.length) {
-      showToast("أضف لونًا واحدًا على الأقل مع صورة", "warning"); return;
-    }
-
-    // التحقق من كل صف لون قبل الإرسال (هذا هو إصلاح الخطأ)
-    for (let i = 0; i < state.colors.length; i++) {
-      const c = state.colors[i];
-      const n = i + 1;
-      if (!c.value) {
-        showToast(`اختر اللون في الصف رقم ${n}`, "warning"); return;
-      }
-      if (!c.file && !c.image) {
-        showToast(`اختر صورة للون في الصف رقم ${n} أو احذف الصف`, "warning"); return;
-      }
+    if (!state.images.length) {
+      showToast("أضف صورة واحدة على الأقل", "warning"); return;
     }
 
     const saveBtnHtml = els.saveBtn.innerHTML;
@@ -349,7 +349,7 @@ const getAuthHeaders = () => ({
     try {
       // ضغط الصور داخل المتصفح قبل الرفع
       const files = await Promise.all(
-        state.colors.map((c) =>
+        state.images.map((c) =>
           c.file && window.compressImage
             ? window.compressImage(c.file, { maxSide: 1280, quality: 0.82 })
             : c.file
@@ -360,7 +360,7 @@ const getAuthHeaders = () => ({
       const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
       for (let i = 0; i < files.length; i++) {
         if (files[i] && !ALLOWED_TYPES.includes(files[i].type)) {
-          showToast(`صيغة الصورة في الصف رقم ${i + 1} غير مدعومة، استخدم JPG أو PNG أو WEBP`, "error");
+          showToast(`صيغة الصورة رقم ${i + 1} غير مدعومة، استخدم JPG أو PNG أو WEBP`, "error");
           resetBtn();
           return;
         }
@@ -376,11 +376,11 @@ const getAuthHeaders = () => ({
 
       state.sizes.forEach((s, i) => { if (s.value) fd.append(`sizes[${i}][size]`, s.value); });
 
-      // نرسل فقط الصفوف التي فيها ملف فعلي، بفهرس متسلسل بدون فجوات
+      // نرسل فقط الصور التي فيها ملف فعلي، بفهرس متسلسل بدون فجوات
       let j = 0;
-      state.colors.forEach((c, i) => {
+      state.images.forEach((c, i) => {
         if (!files[i]) return;
-        fd.append(`images[${j}][color]`, c.value);
+        if (c.color) fd.append(`images[${j}][color]`, c.color); // اللون اختياري
         fd.append(`images[${j}][file]`, files[i]);
         j++;
       });
@@ -419,7 +419,18 @@ const getAuthHeaders = () => ({
     }
   };
 
-  els.addColorBtn.onclick = () => addColorRow();
+  els.addColorBtn.onclick = () => els.imagesInput.click();
+  els.imagesInput.addEventListener("change", (e) => {
+    addImages(e.target.files);
+    e.target.value = ""; // للسماح باختيار نفس الملف مرة أخرى
+  });
+  ["dragenter", "dragover"].forEach((ev) =>
+    els.dropzone.addEventListener(ev, (e) => { e.preventDefault(); els.dropzone.classList.add("is-dragover"); })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    els.dropzone.addEventListener(ev, (e) => { e.preventDefault(); els.dropzone.classList.remove("is-dragover"); })
+  );
+  els.dropzone.addEventListener("drop", (e) => addImages(e.dataTransfer.files));
   els.addSizeBtn.onclick = () => addSizeRow();
   els.saveBtn.onclick = saveProduct;
 
@@ -440,6 +451,6 @@ const getAuthHeaders = () => ({
   renderIcons(); 
   loadCategories();
   loadExchangeRate();
-  addColorRow();
+  renderImages();
   addSizeRow();
 })();

@@ -154,16 +154,25 @@
                 </section>
 
                 <aside class="sidebar">
-                    <!-- ===== COLORS ===== -->
+                    <!-- ===== IMAGES + COLORS ===== -->
                     <div class="card">
                         <div class="card-header-flex">
-                            <h3 class="card-title">الصور مع الالوان </h3>
+                            <h3 class="card-title">صور المنتج <span class="count-pill" id="imagesCount">0</span></h3>
                             <button type="button" id="addColorBtn"
                                 class="btn btn-sm btn-outline">
-                                <i class="fas fa-plus"></i> إضافة صورة
+                                <i class="fas fa-plus"></i> إضافة صور
                             </button>
                         </div>
-                        <div id="colorsList" class="options-container"></div>
+
+                        <label class="dropzone" id="dropzone" for="imagesInput">
+                            <span class="dropzone__icon"><i class="fas fa-images" aria-hidden="true"></i></span>
+                            <span class="dropzone__title">اسحب الصور هنا أو اضغط للاختيار</span>
+                            <span class="dropzone__hint">يمكنك اختيار عدة صور دفعة واحدة · JPG / PNG / WEBP</span>
+                        </label>
+                        <input id="imagesInput" type="file" accept="image/*" multiple class="sr-only">
+
+                        <div id="colorsList" class="images-grid hidden"></div>
+                        <p class="field-hint">اللون اختياري: اترك «بدون لون» للصور العامة. الصورة الأولى هي الصورة الرئيسية للمنتج.</p>
                     </div>
 
                     <!-- ===== SIZES ===== -->

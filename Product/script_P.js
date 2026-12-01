@@ -135,7 +135,6 @@ function renderProduct(product) {
 
   titleEl.textContent = product.name;
   descEl.textContent = product.description;
-  imageEl.src = product.image_url;
 
   // العملة التي أدخل بها الأدمن سعر هذا المنتج (افتراضياً SYP للمنتجات القديمة)
   const currency = product.currency || "SYP";
@@ -169,7 +168,7 @@ function renderProduct(product) {
   }
 
   
-  renderColors(product.images || []);
+  renderGallery(product);
 
   
   renderSizes(product.sizes || []);
@@ -177,45 +176,194 @@ function renderProduct(product) {
 
 
 
-function renderColors(images) {
-  if (!images.length) {
+// ===== معرض الصور + الألوان (اللون اختياري لكل صورة) =====
+const COLOR_LABELS_AR = {
+  black: "أسود", white: "أبيض", red: "أحمر", blue: "أزرق", green: "أخضر",
+  yellow: "أصفر", gray: "رمادي", beige: "بيج", brown: "بني", pink: "وردي",
+  purple: "بنفسجي", orange: "برتقالي", olive: "زيتي", silver: "فضي",
+  gold: "ذهبي", turquoise: "تركوازي", navy: "كحلي", lavender: "لافندر",
+  emerald: "زمردي", maroon: "عنابي", chestnut: "كستنائي",
+};
+// أسماء غير معروفة لـ CSS نعرض لها درجة تقريبية حتى لا تظهر الدائرة فارغة
+const COLOR_FALLBACK_HEX = { emerald: "#50C878", chestnut: "#954535" };
+const swatchColor = (c) => COLOR_FALLBACK_HEX[c] || c;
+const colorLabel = (c) => COLOR_LABELS_AR[c] || c;
+
+const stageEl = document.querySelector(".pw__stage");
+const thumbsEl = document.getElementById("pw-thumbs");
+const prevBtn = document.getElementById("pw-prev");
+const nextBtn = document.getElementById("pw-next");
+const counterEl = document.getElementById("pw-counter");
+const colorNameEl = document.getElementById("pw-color-name");
+
+let gallery = [];       // [{ url, color|null }]
+let currentIndex = 0;
+
+function normalizeGallery(product) {
+  const list = (product.images || [])
+    .filter((i) => i && i.url)
+    .map((i) => ({ url: i.url, color: i.color ? String(i.color).trim() || null : null }));
+
+  // منتجات قديمة بلا صور في المصفوفة: نرجع للصورة الرئيسية
+  if (!list.length && product.image_url) list.push({ url: product.image_url, color: null });
+  return list;
+}
+
+function setMainImage(url) {
+  if (imageEl.getAttribute("src") === url) return;
+  imageEl.classList.add("is-loading");
+  const pre = new Image();
+  pre.onload = pre.onerror = () => {
+    imageEl.src = url;
+    imageEl.classList.remove("is-loading");
+  };
+  pre.src = url;
+}
+
+function renderGallery(product) {
+  gallery = normalizeGallery(product);
+  const colors = [...new Set(gallery.map((i) => i.color).filter(Boolean))];
+
+  renderThumbs();
+  renderColors(colors);
+
+  // نحدد اللون الافتراضي فقط إذا كانت الصورة الأولى ملوّنة
+  selectedColor = gallery[0] ? gallery[0].color : null;
+  showImage(0, { scroll: false });
+}
+
+function showImage(index, { scroll = true } = {}) {
+  if (!gallery.length) return;
+  currentIndex = (index + gallery.length) % gallery.length;
+  const item = gallery[currentIndex];
+
+  setMainImage(item.url);
+  imageEl.alt = item.color
+    ? `${titleEl.textContent} - ${colorLabel(item.color)}`
+    : titleEl.textContent;
+
+  if (item.color) selectedColor = item.color; // الصورة العامة لا تغيّر اللون المختار
+
+  syncColorUI();
+  syncThumbs(scroll);
+  counterEl.textContent = `${currentIndex + 1} / ${gallery.length}`;
+}
+
+function selectColor(color) {
+  selectedColor = color;
+  if (colorGroup) document.getElementById("pw-color-error").textContent = "";
+
+  // إن كانت الصورة الحالية من نفس اللون نبقى عليها، وإلا ننتقل لأول صورة بهذا اللون
+  if (!gallery[currentIndex] || gallery[currentIndex].color !== color) {
+    showImage(gallery.findIndex((i) => i.color === color));
+  } else {
+    syncColorUI();
+  }
+}
+
+function renderColors(colors) {
+  colorContainer.innerHTML = "";
+  if (!colors.length) {
     colorGroup.classList.add("pw--hidden");
     return;
   }
 
   colorGroup.classList.remove("pw--hidden");
-  colorContainer.innerHTML = "";
+  colorContainer.setAttribute("role", "radiogroup");
 
-  images.forEach((img, index) => {
-    const swatch = document.createElement("div");
+  colors.forEach((color) => {
+    const swatch = document.createElement("button");
+    swatch.type = "button";
     swatch.className = "pw__color-swatch";
-    swatch.style.background = img.color;
-
-    swatch.addEventListener("click", () => {
-      document
-        .querySelectorAll(".pw__color-swatch")
-        .forEach((el) => el.classList.remove("selected"));
-
-      swatch.classList.add("selected");
-      selectedColor = img.color;
-
-      if (img.url) {
-        imageEl.src = img.url;
-      }
-    });
-
-    if (index === 0) {
-      swatch.classList.add("selected");
-      selectedColor = img.color;
-
-      if (img.url) {
-        imageEl.src = img.url;
-      }
-    }
-
+    swatch.dataset.color = color;
+    swatch.style.background = swatchColor(color);
+    swatch.setAttribute("role", "radio");
+    swatch.setAttribute("aria-label", colorLabel(color));
+    swatch.title = colorLabel(color);
+    swatch.addEventListener("click", () => selectColor(color));
     colorContainer.appendChild(swatch);
   });
 }
+
+function syncColorUI() {
+  colorContainer.querySelectorAll(".pw__color-swatch").forEach((el) => {
+    const on = el.dataset.color === selectedColor;
+    el.classList.toggle("selected", on);
+    el.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  if (colorNameEl) colorNameEl.textContent = selectedColor ? colorLabel(selectedColor) : "";
+}
+
+function renderThumbs() {
+  thumbsEl.innerHTML = "";
+  const multi = gallery.length > 1;
+
+  thumbsEl.classList.toggle("pw--hidden", !multi);
+  prevBtn.classList.toggle("pw--hidden", !multi);
+  nextBtn.classList.toggle("pw--hidden", !multi);
+  counterEl.classList.toggle("pw--hidden", !multi);
+  if (!multi) return;
+
+  gallery.forEach((item, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw__thumb";
+    btn.setAttribute("aria-label", item.color ? `صورة ${i + 1} - ${colorLabel(item.color)}` : `صورة ${i + 1}`);
+
+    const img = document.createElement("img");
+    img.src = item.url;
+    img.alt = "";
+    img.loading = "lazy";
+    btn.appendChild(img);
+
+    if (item.color) {
+      const dot = document.createElement("span");
+      dot.className = "pw__thumb-dot";
+      dot.style.background = swatchColor(item.color);
+      btn.appendChild(dot);
+    }
+
+    btn.addEventListener("click", () => showImage(i));
+    thumbsEl.appendChild(btn);
+  });
+}
+
+function syncThumbs(scroll) {
+  const buttons = thumbsEl.querySelectorAll(".pw__thumb");
+  buttons.forEach((b, i) => {
+    const on = i === currentIndex;
+    b.classList.toggle("is-active", on);
+    if (on) b.setAttribute("aria-current", "true");
+    else b.removeAttribute("aria-current");
+  });
+  const active = buttons[currentIndex];
+  if (scroll && active) active.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+}
+
+prevBtn.addEventListener("click", () => showImage(currentIndex - 1));
+nextBtn.addEventListener("click", () => showImage(currentIndex + 1));
+
+// سحب باللمس: في الواجهة العربية (RTL) السحب لليسار = الصورة التالية
+let touchX = null, touchY = null;
+stageEl.addEventListener("touchstart", (e) => {
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, { passive: true });
+stageEl.addEventListener("touchend", (e) => {
+  if (touchX === null || gallery.length < 2) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  const dy = e.changedTouches[0].clientY - touchY;
+  touchX = touchY = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+  showImage(dx < 0 ? currentIndex + 1 : currentIndex - 1);
+});
+
+// الأسهم من لوحة المفاتيح عند التركيز على الصورة (RTL: ← التالي، → السابق)
+document.getElementById("pw-image-trigger").addEventListener("keydown", (e) => {
+  if (gallery.length < 2) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); showImage(currentIndex + 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); showImage(currentIndex - 1); }
+});
 
 
 function renderSizes(sizes) {

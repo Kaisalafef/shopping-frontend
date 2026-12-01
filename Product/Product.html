@@ -85,9 +85,19 @@
       <article class="pw product-widget" role="article" aria-label="Product details">
         <div class="pw__inner">
           <div class="pw__image-col">
-            <div id="pw-image-trigger" class="pw__image-trigger" role="button" tabindex="0"
-              aria-label="View larger image">
-              <img id="pw-product-image" class="pw__image" src alt />
+            <div class="pw__gallery">
+              <div class="pw__stage">
+                <div id="pw-image-trigger" class="pw__image-trigger" role="button" tabindex="0"
+                  aria-label="عرض الصورة بحجم أكبر">
+                  <img id="pw-product-image" class="pw__image" src alt />
+                </div>
+                <button id="pw-prev" class="pw__nav pw__nav--prev pw--hidden" type="button"
+                  aria-label="الصورة السابقة"><i class="fas fa-chevron-right"></i></button>
+                <button id="pw-next" class="pw__nav pw__nav--next pw--hidden" type="button"
+                  aria-label="الصورة التالية"><i class="fas fa-chevron-left"></i></button>
+                <span id="pw-counter" class="pw__counter pw--hidden" aria-live="polite"></span>
+              </div>
+              <div id="pw-thumbs" class="pw__thumbs pw--hidden" role="group" aria-label="صور المنتج"></div>
             </div>
           </div>
 
@@ -98,7 +108,7 @@
 
             <div class="pw__controls" aria-live="polite">
               <div id="pw-color-group" class="pw__control-group pw--hidden">
-                <label class="pw__label">اختر اللون:</label>
+                <label class="pw__label">اختر اللون: <span id="pw-color-name" class="pw__color-name"></span></label>
                 <div id="pw-color-options" class="pw__color-grid">
                 </div>
                 <p id="pw-color-error" class="pw__error" role="alert"></p>
